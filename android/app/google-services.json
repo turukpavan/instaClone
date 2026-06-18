@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "60559214208",
+    "project_id": "instaclone-e9541",
+    "storage_bucket": "instaclone-e9541.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:60559214208:android:e3c383ac48aba3a99c4865",
+        "android_client_info": {
+          "package_name": "com.instaclone"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCCzZCHBXBbGWQ-rGyl6OemOEbz7qXr_BI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
