@@ -1,72 +1,242 @@
 // src/components/StoriesPanel.jsx
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity } from 'react-native';
 
-const STORIES = [
-  { id: '1', username: 'Your Story', avatar: 'https://i.pravatar.cc/150?img=1', isYou: true },
-  { id: '2', username: 'john_doe',   avatar: 'https://i.pravatar.cc/150?img=2' },
-  { id: '3', username: 'jane_smith', avatar: 'https://i.pravatar.cc/150?img=3' },
-  { id: '4', username: 'mike_rn',    avatar: 'https://i.pravatar.cc/150?img=4' },
-  { id: '5', username: 'sara_99',    avatar: 'https://i.pravatar.cc/150?img=5' },
-  { id: '6', username: 'dev_alex',   avatar: 'https://i.pravatar.cc/150?img=6' },
-  { id: '7', username: 'lisa_k',     avatar: 'https://i.pravatar.cc/150?img=7' },
-];
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+} from 'react-native';
 
-const StoryItem = ({ item }) => (
-  <TouchableOpacity style={styles.storyItem}>
-    <View style={[styles.storyRing, item.isYou && styles.storyRingYou]}>
-      <Image source={{ uri: item.avatar }} style={styles.storyAvatar} />
-      {item.isYou && (
-        <View style={styles.addBtn}>
-          <Text style={styles.addBtnText}>+</Text>
-        </View>
-      )}
-    </View>
-    <Text style={styles.storyUsername} numberOfLines={1}>
-      {item.username}
-    </Text>
-  </TouchableOpacity>
-);
+import { getAuth } from '@react-native-firebase/auth';
 
-const StoriesPanel = () => (
-  <View style={styles.storiesContainer}>
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.storiesScroll}
+import firestore, {
+  collection,
+  getDocs,
+  getFirestore,
+  query,
+  where,
+} from '@react-native-firebase/firestore';
+import Avatar from './Avatar';
+import FeedHeader from './FeedHeader';
+
+const db = getFirestore();
+const auth = getAuth();
+
+const StoryItem = ({ item, onAddStory, onOpenStory }) => {
+  const [user, setUser] = useState({});
+ 
+
+  useEffect(() => {
+     const getUser = async () => {
+    if (!item.id) {
+      console.error('fetchUser error: No UID provided');
+      return null;
+    }
+
+    try {
+      const doc = await firestore().collection('users').doc(item.id).get();
+
+      if (doc.exists) {
+        setUser(doc.data());
+      }
+
+      return null;
+    } catch (error) {
+      console.error('Error fetching user:', error);
+      return null;
+    }
+  };
+    getUser();
+  }, [item.id]);
+
+  console.log(user);
+
+  return (
+    <TouchableOpacity
+      style={styles.storyItem}
+      onPress={() => {
+        if (item.isYou && !item.hasStory) {
+          onAddStory();
+        } else {
+          onOpenStory(item);
+        }
+      }}
     >
-      {STORIES.map(story => (
-        <StoryItem key={story.id} item={story} />
-      ))}
-    </ScrollView>
-    <View style={styles.storiesDivider} />
-  </View>
-);
+      <View
+        style={[
+          styles.storyRing,
+          item.isYou && !item.hasStory && styles.storyRingYou,
+        ]}
+      >
+        <Avatar uri={user.profilePicture} initials={user.initial} size={61} />
+
+        {item.isYou && !item.hasStory && (
+          <View style={styles.addBtn}>
+            <Text style={styles.addBtnText}>+</Text>
+          </View>
+        )}
+      </View>
+
+      <Text style={styles.storyUsername} numberOfLines={1}>
+        {item.username}
+      </Text>
+    </TouchableOpacity>
+  );
+};
+
+const StoriesPanel = ({ showPickerOptions, navigation }) => {
+  const [stories, setStories] = useState([]);
+
+  useEffect(() => {
+    fetchStories();
+  }, []);
+
+  const fetchStories = async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return;
+
+    const now = new Date();
+
+    const q = query(collection(db, 'stories'), where('expiresAt', '>', now));
+
+    const snapshot = await getDocs(q);
+
+    const groupedStories = {};
+    let hasMyStory = false;
+
+    snapshot.forEach(doc => {
+      const story = doc.data();
+
+      if (!groupedStories[story.userId]) {
+        groupedStories[story.userId] = {
+          id: story.userId,
+          username: story.username,
+          avatar: story.userAvatar,
+          userId: story.userId,
+          hasStory: true,
+        };
+      }
+
+      if (story.userId === currentUser.uid) {
+        hasMyStory = true;
+      }
+    });
+
+    const storiesArray = Object.values(groupedStories).filter(
+      story => story.userId !== currentUser.uid,
+    );
+
+    storiesArray.unshift({
+      id: currentUser.uid,
+      userId: currentUser.uid,
+      username: 'Your Story',
+      avatar: currentUser.photoURL || 'https://i.pravatar.cc/150?img=1',
+      isYou: true,
+      hasStory: hasMyStory,
+    });
+
+    setStories(storiesArray);
+  };
+
+  return (
+    <View style={styles.storiesContainer}>
+      <FeedHeader/>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.storiesScroll}
+      >
+        {stories.map(story => (
+          <StoryItem
+            key={story.id}
+            item={story}
+            onAddStory={showPickerOptions}
+            onOpenStory={stry =>
+              navigation.navigate('ShowStories', {
+                userId: stry.userId,
+                isOwner: stry.userId === auth.currentUser.uid,
+              })
+            }
+          />
+        ))}
+      </ScrollView>
+
+      <View style={styles.storiesDivider} />
+    </View>
+  );
+};
 
 export default StoriesPanel;
 
 const styles = StyleSheet.create({
-  storiesContainer: { backgroundColor: '#fff' },
-  storiesScroll: { paddingHorizontal: 10, paddingVertical: 10 },
-  storyItem: { alignItems: 'center', marginHorizontal: 6, width: 70 },
+  storiesContainer: {
+    backgroundColor: '#fff',
+  },
+
+  storiesScroll: {
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+  },
+
+  storyItem: {
+    alignItems: 'center',
+    marginHorizontal: 6,
+    width: 70,
+  },
+
   storyRing: {
-    width: 68, height: 68,
+    width: 68,
+    height: 68,
     borderRadius: 34,
     padding: 2,
     borderWidth: 2,
     borderColor: '#C13584',
   },
-  storyRingYou: { borderColor: '#DBDBDB' },
-  storyAvatar: { width: 60, height: 60, borderRadius: 30, borderWidth: 2, borderColor: '#fff' },
-  addBtn: {
-    position: 'absolute', bottom: 0, right: 0,
-    backgroundColor: '#0095F6',
-    width: 20, height: 20,
-    borderRadius: 10,
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1.5, borderColor: '#fff',
+
+  storyRingYou: {
+    borderColor: '#DBDBDB',
   },
-  addBtnText: { color: '#fff', fontSize: 14, fontWeight: '700', lineHeight: 18 },
-  storyUsername: { fontSize: 11, color: '#262626', marginTop: 4, textAlign: 'center' },
-  storiesDivider: { height: 0.5, backgroundColor: '#DBDBDB' },
+
+  storyAvatar: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    borderWidth: 2,
+    borderColor: '#fff',
+  },
+
+  addBtn: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    backgroundColor: '#0095F6',
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: '#fff',
+  },
+
+  addBtnText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 18,
+  },
+
+  storyUsername: {
+    fontSize: 11,
+    color: '#262626',
+    marginTop: 4,
+    textAlign: 'center',
+  },
+
+  storiesDivider: {
+    height: 0.5,
+    backgroundColor: '#DBDBDB',
+  },
 });

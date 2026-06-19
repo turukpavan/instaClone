@@ -4,15 +4,23 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  ScrollView,
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
+import Toast from 'react-native-toast-message'; // Import Toast utility
 import { createUserWithEmailAndPassword, getAuth } from '@react-native-firebase/auth';
 import firestore from '@react-native-firebase/firestore';
+
+const getInitials = (name) => {
+  if (!name) return '';
+  const parts = name.trim().split(/\s+/);
+  const firstInitial = parts[0]?.[0] || '';
+  const lastInitial = parts.length > 1 ? parts[parts.length - 1]?.[0] : '';
+  return (firstInitial + lastInitial).toUpperCase();
+};
 
 const SignupScreen = ({ navigation }) => {
   const [form, setForm] = useState({
@@ -30,11 +38,19 @@ const SignupScreen = ({ navigation }) => {
     const { email, fullName, username, password } = form;
 
     if (!email || !fullName || !username || !password) {
-      Alert.alert('Error', 'Please fill in all fields');
+      Toast.show({
+        type: 'error',
+        text1: 'Validation Error',
+        text2: 'Please fill in all fields',
+      });
       return;
     }
     if (password.length < 6) {
-      Alert.alert('Error', 'Password must be at least 6 characters');
+      Toast.show({
+        type: 'error',
+        text1: 'Weak Password',
+        text2: 'Password must be at least 6 characters',
+      });
       return;
     }
 
@@ -63,8 +79,16 @@ const SignupScreen = ({ navigation }) => {
           followers: [],
           following: [],
           postsCount: 0,
+          initial : getInitials(fullName),
           createdAt: firestore.FieldValue.serverTimestamp(),
         });
+
+      // Show success toast on successful creation
+      Toast.show({
+        type: 'success',
+        text1: 'Account Created',
+        text2: 'Welcome to Instagram!',
+      });
 
       navigation.replace('Main');
     } catch (error) {
@@ -73,8 +97,11 @@ const SignupScreen = ({ navigation }) => {
         'auth/invalid-email': 'Please enter a valid email.',
         'auth/weak-password': 'Password is too weak.',
       };
-      console.warn(error.message);
-      Alert.alert('Signup Failed', messages[error.code] || error.message);
+      Toast.show({
+        type: 'error',
+        text1: 'Signup Failed',
+        text2: messages[error.code] || error.message,
+      });
     } finally {
       setLoading(false);
     }
@@ -83,7 +110,7 @@ const SignupScreen = ({ navigation }) => {
   const inputFields = [
     {
       key: 'email',
-      placeholder: 'Email address', // Fixed to match your auth flow logic
+      placeholder: 'Email address',
       keyboardType: 'email-address',
       autoCapitalize: 'none',
     },

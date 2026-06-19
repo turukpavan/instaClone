@@ -8,6 +8,7 @@ import LoginScreen from '../screens/LoginScreen';
 import SignupScreen from '../screens/SignupScreen';
 import ChatRoomScreen from '../screens/ChatRoomScreen'
 import CreatePostScreen from '../screens/CreatePostScreen'
+import ShowStoriesScreen from '../screens/ShowStoriesScreen'
 const Stack = createNativeStackNavigator();
 
 const AppNavigation = () => {
@@ -35,6 +36,8 @@ const AppNavigation = () => {
           <Stack.Screen name="Main" component={TabNavigator} />
           <Stack.Screen name="ChatRoom" component={ChatRoomScreen} />
           <Stack.Screen name="CreatePost" component={CreatePostScreen} />
+          <Stack.Screen name="ShowStories" component={ShowStoriesScreen} />
+
           </>
         ) : (
           // Not logged in → show auth screens

@@ -1,34 +1,55 @@
-import React from 'react'
-import { View, Text, Image } from 'react-native'
+import React from 'react';
+import { View, Text, Image, StyleSheet } from 'react-native';
 
-const Avatar = ({ uri, name, size = 50 }) => {
+export default function Avatar({ uri, initials, color = '#E0E0E0', size = 46 }) {
+  
+  // Calculate dynamic dimensions based on size prop
+  const dynamicDimensions = {
+    width: size,
+    height: size,
+    borderRadius: size / 2,
+  };
+
+  // ─── Render Profile Image ───
   if (uri) {
     return (
       <Image
         source={{ uri }}
-        style={{
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-        }}
+        style={[styles.avatarBase, dynamicDimensions]}
+        resizeMode="cover"
       />
-    )
+    );
   }
 
+  // ─── Render Fallback Initials ───
   return (
     <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: '#E0E0E0',
-        justifyContent: 'center',
-        alignItems: 'center',
-      }}
+      style={[
+        styles.avatarBase,
+        styles.fallbackContainer,
+        dynamicDimensions,
+        { backgroundColor: color }, // Kept inline since color can vary dynamically per user
+      ]}
     >
-      <Text>{name?.[0]?.toUpperCase() || '?'}</Text>
+      <Text style={[styles.avatarText, { fontSize: size * 0.35 }]}>
+        {initials?.toUpperCase() || '?'}
+      </Text>
     </View>
-  )
+  );
 }
 
-export default Avatar
+// ─── Optimized Stylesheet ──────────────────────────────────────────────────
+
+const styles = StyleSheet.create({
+  avatarBase: {
+    overflow: 'hidden',
+  },
+  fallbackContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarText: {
+    fontWeight: '600',
+    color: '#fff',
+  },
+});

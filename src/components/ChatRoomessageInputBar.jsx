@@ -1,7 +1,15 @@
-import React from 'react'
-import { View, TextInput, TouchableOpacity, Text, StyleSheet } from 'react-native'
+import React, { useState } from 'react';
+import { View, TextInput, TouchableOpacity, Text, StyleSheet } from 'react-native';
 
-const ChatRoomMessageInputBar = ({ text, setText, onSend }) => {
+const ChatRoomMessageInputBar = ({ onSend }) => {
+  const [text, setText] = useState('');
+
+  const handleSendPress = () => {
+    if (!text.trim()) return;
+    onSend(text.trim());
+    setText('');
+  };
+
   return (
     <View style={styles.inputBar}>
       <TextInput
@@ -12,14 +20,15 @@ const ChatRoomMessageInputBar = ({ text, setText, onSend }) => {
         onChangeText={setText}
         multiline
       />
-      <TouchableOpacity onPress={onSend}>
+
+      <TouchableOpacity onPress={handleSendPress}>
         <Text style={styles.sendBtnText}>Send</Text>
       </TouchableOpacity>
     </View>
-  )
-}
+  );
+};
 
-export default ChatRoomMessageInputBar
+export default React.memo(ChatRoomMessageInputBar);
 
 const styles = StyleSheet.create({
   inputBar: {
@@ -29,6 +38,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderTopWidth: 0.5,
     borderTopColor: '#DBDBDB',
+    backgroundColor: '#fff',
   },
   input: {
     flex: 1,
@@ -45,4 +55,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 15,
   },
-})
+});

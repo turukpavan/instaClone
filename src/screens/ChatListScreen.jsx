@@ -12,16 +12,16 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getAuth } from '@react-native-firebase/auth';
 import { getApp } from '@react-native-firebase/app';
+import Toast from 'react-native-toast-message'; // Import Toast utility
 import { subscribeToEnrichedChats } from '../services/chatService';
 import { searchUsers } from '../services/userService';
-import Avatar from '../components/Avatar';
 
 // New Component Imports
 import EmptyChat from '../components/EmptyChat';
 import EmptySearchResult from '../components/EmptySearchResult';
 import SearchResult from '../components/SearchResult';
 import ChatItem from '../components/ChatItem';
-
+import { Search, X } from 'lucide-react-native';
 const ChatListScreen = ({ navigation }) => {
   const [chats, setChats] = useState([]);
   const [search, setSearch] = useState('');
@@ -35,10 +35,22 @@ const ChatListScreen = ({ navigation }) => {
   useEffect(() => {
     if (!myUid) return;
 
-    const unsubscribe = subscribeToEnrichedChats(myUid, chatss => {
-      setChats(chatss);
-      setLoadingChats(false);
-    });
+    // Passing success and error callbacks to the subscription
+    const unsubscribe = subscribeToEnrichedChats(
+      myUid, 
+      (chatss) => {
+        setChats(chatss);
+        setLoadingChats(false);
+      },
+      () => {
+        Toast.show({
+          type: 'error',
+          text1: 'Sync Error',
+          text2: 'Failed to retrieve your messages.',
+        });
+        setLoadingChats(false);
+      }
+    );
 
     return unsubscribe;
   }, [myUid]);
@@ -52,9 +64,18 @@ const ChatListScreen = ({ navigation }) => {
 
     const timer = setTimeout(async () => {
       setSearching(true);
-      const users = await searchUsers(search, myUid);
-      setSearchResults(users);
-      setSearching(false);
+      try {
+        const users = await searchUsers(search, myUid);
+        setSearchResults(users);
+      } catch (error) {
+        Toast.show({
+          type: 'error',
+          text1: 'Search Failed',
+          text2: 'Could not fetch user results.',
+        });
+      } finally {
+        setSearching(false);
+      }
     }, 400);
 
     return () => clearTimeout(timer);
@@ -67,7 +88,11 @@ const ChatListScreen = ({ navigation }) => {
     const targetUid = user.userId || user.uid || user.docId;
 
     if (!targetUid) {
-      console.log('No user ID found');
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Unable to start conversation with this user.',
+      });
       return;
     }
 
@@ -91,19 +116,12 @@ const ChatListScreen = ({ navigation }) => {
         <Text style={styles.headerTitle}>
           {getAuth().currentUser?.displayName || 'Messages'}
         </Text>
-        <View style={styles.headerRight}>
-          <TouchableOpacity style={{ marginRight: 18 }}>
-            <Text style={styles.headerIcon}>📹</Text>
-          </TouchableOpacity>
-          <TouchableOpacity>
-            <Text style={styles.headerIcon}>✏️</Text>
-          </TouchableOpacity>
-        </View>
+       
       </View>
 
       {/* ── Search Bar ── */}
       <View style={styles.searchWrapper}>
-        <Text style={styles.searchIconText}>🔍</Text>
+        <Search size={25} />
         <TextInput
           style={styles.searchInput}
           placeholder="Search users..."
@@ -115,20 +133,10 @@ const ChatListScreen = ({ navigation }) => {
         />
         {search.length > 0 && (
           <TouchableOpacity onPress={() => setSearch('')}>
-            <Text style={styles.clearSearch}>✕</Text>
+            <X size={20} />
           </TouchableOpacity>
         )}
       </View>
-
-      {/* ── Notes Row (hidden while searching) ── */}
-      {!isSearching && (
-        <View style={styles.notesSection}>
-          <Text style={styles.notesTitle}>Notes</Text>
-          <TouchableOpacity>
-            <Text style={styles.notesLink}>New note</Text>
-          </TouchableOpacity>
-        </View>
-      )}
 
       {/* ── Content ── */}
       {isSearching ? (
@@ -163,7 +171,7 @@ const ChatListScreen = ({ navigation }) => {
             <FlatList
               data={chats}
               keyExtractor={item => item.id}
-              renderItem={item => ChatItem({ item, goToChat })}
+              renderItem={({ item }) => ChatItem({ item, goToChat })}
               showsVerticalScrollIndicator={false}
               ListHeaderComponent={() => (
                 <Text style={styles.sectionTitle}>Messages</Text>
@@ -185,14 +193,13 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderBottomWidth: 0.5,
     borderBottomColor: '#DBDBDB',
   },
   backIcon: { fontSize: 32, color: '#000', lineHeight: 36 },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#000' },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: '#000',paddingStart :'20' },
   headerRight: { flexDirection: 'row', alignItems: 'center' },
   headerIcon: { fontSize: 22 },
 

@@ -1,28 +1,35 @@
 // src/components/FeedHeader.jsx
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Platform,
+} from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { Plus, Heart } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 const FeedHeader = () => {
-        const navigation = useNavigation()
+  const navigation = useNavigation();
 
-    return (
-  <View style={styles.header}>
-    <TouchableOpacity onPress={() => navigation.navigate('CreatePost')} >
-      <Text style={styles.headerIcon}>+</Text>
-    </TouchableOpacity>
+  return (
+    <View style={styles.header}>
+      <TouchableOpacity onPress={() => navigation.navigate('CreatePost')}>
+          <Plus size={30} />
+       </TouchableOpacity>
 
-    <Text style={styles.headerLogo}>Instagram</Text>
+      <Text style={styles.headerLogo}>Instagram</Text>
 
-    <View style={styles.headerRight}>
-      <TouchableOpacity>
-        <Text style={styles.headerIcon}>
-          <Ionicons name="heart-outline" size={30} />
-        </Text>
-      </TouchableOpacity>
+      <View style={styles.headerRight}>
+        <TouchableOpacity>
+          <Text style={styles.headerIcon}>
+            <Heart size={30}/>
+          </Text>
+        </TouchableOpacity>
+      </View>
     </View>
-  </View>
-  )
+  );
 };
 
 export default FeedHeader;

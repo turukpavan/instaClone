@@ -1,13 +1,13 @@
-import React from 'react'
-import { View, Text, StyleSheet } from 'react-native'
+import React from 'react';
+import { View, Text, StyleSheet } from 'react-native';
 
 const HashtagPill = ({ tag }) => (
   <View style={styles.pill}>
     <Text style={styles.pillText}>#{tag}</Text>
   </View>
-)
+);
 
-export default HashtagPill
+export default HashtagPill;
 
 const styles = StyleSheet.create({
   pill: {
@@ -21,4 +21,4 @@ const styles = StyleSheet.create({
     color: '#3897F0',
     fontWeight: '500',
   },
-})
+});

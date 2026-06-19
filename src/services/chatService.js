@@ -12,6 +12,7 @@ export const subscribeToEnrichedChats = (myUid, callback) => {
           userId: otherUid,
           username: profile?.username || 'Unknown',
           avatar: profile?.profilePicture || '',
+          initial : profile?.initial,
           isOnline: profile?.isOnline || false,
           lastMessage: chat.lastMessage || '',
           unread: chat.unread || 0,

@@ -13,60 +13,15 @@ import firestore, {
   onSnapshot,
 } from '@react-native-firebase/firestore';
 import { getAuth } from '@react-native-firebase/auth';
-import {
-  CLOUDINARY_CLOUD_NAME,
-  CLOUDINARY_UPLOAD_PRESET,
-} from '../config/cloudinary';
+
+import uploadImageToCloudinary from './cloudinaryService'
 
 const db = getFirestore();
 const auth = getAuth();
  const currentUser = auth.currentUser;
   const uid = currentUser.uid;
 
-const getMimeType = uri => {
-  const extension = uri.split('.').pop()?.toLowerCase() || '';
-  switch (extension) {
-    case 'png':
-      return 'image/png';
-    case 'jpg':
-    case 'jpeg':
-      return 'image/jpeg';
-    case 'gif':
-      return 'image/gif';
-    case 'heic':
-      return 'image/heic';
-    case 'webp':
-      return 'image/webp';
-    default:
-      return 'image/jpeg';
-  }
-};
 
-const uploadImageToCloudinary = async (imageUri, uploadName) => {
-  const uploadUrl = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`;
-  const formData = new FormData();
-  formData.append('file', {
-    uri: imageUri,
-    type: getMimeType(imageUri),
-    name: uploadName, // Cloudinary reads the mime-type stream, so this can just be the base name
-  });
-  formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
-  formData.append('public_id', uploadName); // 💡 Cloudinary automatically appends the extension to the public_id
-  formData.append('folder', 'instaclone/posts');
-
-  const response = await fetch(uploadUrl, {
-    method: 'POST',
-    body: formData,
-  });
-
-  const result = await response.json();
-  if (!response.ok) {
-    const message = result.error?.message || 'Cloudinary upload failed';
-    throw new Error(message);
-  }
-
-  return result.secure_url || result.url;
-};
 
 export const createPost = async (imageUri, caption, location) => {
  
@@ -115,22 +70,27 @@ export const createPost = async (imageUri, caption, location) => {
   }
 };
 
-export  const fetchPosts = async () => {
-    try {
-      const snapshot = await firestore()
-        .collection('posts')
-        .get()
+export const fetchPosts = async () => {
+  try {
+    const snapshot = await firestore()
+      .collection('posts')
+      .orderBy('createdAt', 'desc') // Or whichever field you use
+      .get();
 
-      const allPosts = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-      }))
+    // 🚫 If you just return snapshot, or snapshot.docs, it won't work correctly
+    //  You must map each document down to its raw object data!
+    const posts = snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    }));
 
-      console.log(allPosts)
-    } catch (error) {
-      console.log(error.message)
-    }
+    console.log("🔥 Raw Firebase Data Fetched:", posts); // Add this log to debug!
+    return posts; 
+  } catch (error) {
+    console.error("Error fetching posts from Firestore:", error);
+    return []; // Return empty array so the hook fallback kicks in safely
   }
+};
 
  export  const fetchCurrentUserPosts = async () => {
     try {

@@ -1,36 +1,30 @@
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useState, useRef, useEffect, useCallback } from 'react'
 import {
-  Text,
   StyleSheet,
   FlatList,
+  Text,
   StatusBar,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { getAuth } from '@react-native-firebase/auth'
+import Toast from 'react-native-toast-message' // Import Toast utility
 import { getChatId, sendMessage, listenToMessages } from '../firebase/chat'
 
-// Modular Component Imports
+// Modular Custom Component Imports
 import ChatRoomHeader from '../components/ChatRoomHeader'
 import ChatRoomMessageBubble from '../components/ChatRoomMessageBubble'
-import ChatRoomMessageInputBar from '../components/ChatRoomessageInputBar'
+import ChatRoomessageInputBar from '../components/ChatRoomessageInputBar'
 
 const ChatRoomScreen = ({ route, navigation }) => {
   const { username, avatar, isOnline, userId } = route.params || {}
   const myUid = getAuth().currentUser?.uid
 
   const [messages, setMessages] = useState([])
-  const [text, setText] = useState('')
   const flatRef = useRef(null)
 
   const chatId = myUid && userId ? getChatId(myUid, userId) : null
-
-  // Debug params
-  useEffect(() => {
-    console.log('ChatRoom params:', route.params)
-    console.log('Chat ID:', chatId)
-  }, [chatId, route])
 
   // Listen for messages
   useEffect(() => {
@@ -38,34 +32,46 @@ const ChatRoomScreen = ({ route, navigation }) => {
 
     const unsubscribe = listenToMessages(chatId, (msgs) => {
       setMessages(msgs)
+
       setTimeout(() => {
         flatRef.current?.scrollToEnd({ animated: true })
       }, 100)
     })
 
-    return unsubscribe
+    return unsubscribe;
   }, [chatId])
 
-  // Guard clause against missing IDs
+  // Handle Send action
+  const handleSend = useCallback(async (textMessage) => {
+    try {
+      await sendMessage(chatId, myUid, textMessage, [myUid, userId])
+    } catch (error) {
+      // Visual feedback if message dispatching crashes
+      Toast.show({
+        type: 'error',
+        text1: 'Message Failed',
+        text2: 'Could not deliver message. Please retry.',
+      })
+    }
+  }, [chatId, myUid, userId])
+
+  // Handle Back Nav action
+  const handleBack = useCallback(() => {
+    navigation.goBack()
+  }, [navigation])
+
+  // Top-Level enforcement hook safety
   if (!myUid || !userId) {
+    Toast.show({
+      type: 'error',
+      text1: 'Chat Error',
+      text2: 'Missing user configuration parameters.',
+    })
     return (
       <SafeAreaView style={styles.safe}>
         <Text style={{ padding: 20 }}>Unable to open chat</Text>
       </SafeAreaView>
     )
-  }
-
-  const handleSend = async () => {
-    if (!text.trim()) return
-
-    const msg = text.trim()
-    setText('')
-
-    try {
-      await sendMessage(chatId, myUid, msg, [myUid, userId])
-    } catch (error) {
-      console.log('Send message error:', error.message)
-    }
   }
 
   return (
@@ -75,24 +81,29 @@ const ChatRoomScreen = ({ route, navigation }) => {
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
       >
+        {/* Dynamic Header Component */}
         <ChatRoomHeader
           username={username}
           avatar={avatar}
           isOnline={isOnline}
-          onBackPress={() => navigation.goBack()}
+          onBackPress={handleBack}
         />
 
+        {/* Messaging Container */}
         <FlatList
           ref={flatRef}
           data={messages}
-          keyExtractor={(item) => item.id}
+          keyExtractor={(item) => item.id || Math.random().toString()}
           renderItem={({ item }) => <ChatRoomMessageBubble item={item} myUid={myUid} />}
           contentContainerStyle={styles.messagesList}
           showsVerticalScrollIndicator={false}
+          onContentSizeChange={() => flatRef.current?.scrollToEnd({ animated: true })}
         />
 
-        <ChatRoomMessageInputBar text={text} setText={setText} onSend={handleSend} />
+        {/* Dynamic Text Input Component */}
+        <ChatRoomessageInputBar onSend={handleSend} />
       </KeyboardAvoidingView>
     </SafeAreaView>
   )

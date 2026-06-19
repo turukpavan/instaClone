@@ -4,6 +4,8 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import Avatar from './Avatar'
 
 const ChatItem = ({ item, goToChat }) => {
+  console.log("======",item);
+  
   return (
     <TouchableOpacity
       style={styles.chatItem}
@@ -24,7 +26,7 @@ const ChatItem = ({ item, goToChat }) => {
             item.isStory && styles.avatarRingActive,
           ]}
         >
-          <Avatar uri={item.avatar} name={item.username} />
+          <Avatar uri={item.profilePicture} initials={item.initial} />
         </View>
 
         {item.isOnline && <View style={styles.onlineDot} />}

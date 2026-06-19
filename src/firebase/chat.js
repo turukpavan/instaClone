@@ -12,6 +12,7 @@ import firestore, {
   updateDoc,
   serverTimestamp,
 } from '@react-native-firebase/firestore'
+import Toast from 'react-native-toast-message' // Import Toast utility
 
 const db = firestore()
 
@@ -31,7 +32,6 @@ export const listenToUserChats = (myUid, callback) => {
   return onSnapshot(
     q,
     (snapshot) => {
-      // null / empty guard
       if (!snapshot || snapshot.empty) {
         callback([])
         return
@@ -40,6 +40,13 @@ export const listenToUserChats = (myUid, callback) => {
       callback(chats)
     },
     (error) => {
+      // Toast notification for stream disconnection or loading failures
+      Toast.show({
+        type: 'error',
+        text1: 'Chat List Error',
+        text2: 'Could not sync chats. Check your internet connection.',
+        position: 'top',
+      })
       console.warn('listenToUserChats error:', error.message)
       callback([])
     }
@@ -53,6 +60,11 @@ export const getUserProfile = async (uid) => {
     const snap = await getDoc(doc(db, 'users', uid))
     return snap.exists() ? snap.data() : null
   } catch (e) {
+    Toast.show({
+      type: 'error',
+      text1: 'Profile Error',
+      text2: 'Failed to load user information.',
+    })
     console.warn('getUserProfile error:', e.message)
     return null
   }
@@ -68,31 +80,40 @@ export const sendMessage = async (
 ) => {
   if (!chatId || !senderId || !text) return
 
-  const chatRef = doc(db, 'chats', chatId)
-  const msgsRef = collection(db, 'chats', chatId, 'messages')
+  try {
+    const chatRef = doc(db, 'chats', chatId)
+    const msgsRef = collection(db, 'chats', chatId, 'messages')
 
-  // Create/update chat FIRST
-  await setDoc(
-    chatRef,
-    {
-      participants,
-      lastMessage: text,
-      lastTime: serverTimestamp(),
-      lastSenderId: senderId,
-    },
-    { merge: true }
-  )
+    // Create/update chat FIRST
+    await setDoc(
+      chatRef,
+      {
+        participants,
+        lastMessage: text,
+        lastTime: serverTimestamp(),
+        lastSenderId: senderId,
+      },
+      { merge: true }
+    )
 
-  // Then add message
-  await addDoc(msgsRef, {
-    senderId,
-    text,
-    time: serverTimestamp(),
-    type: 'text',
-    delivered: true,
-    seen: false,
-    replyTo: replyTo ?? null,
-  })
+    // Then add message
+    await addDoc(msgsRef, {
+      senderId,
+      text,
+      time: serverTimestamp(),
+      type: 'text',
+      delivered: true,
+      seen: false,
+      replyTo: replyTo ?? null,
+    })
+  } catch (e) {
+    Toast.show({
+      type: 'error',
+      text1: 'Message Failed',
+      text2: 'Message could not be sent. Please retry.',
+    })
+    console.warn('sendMessage error:', e.message)
+  }
 }
 
 // ─── Listen to Messages in a Chat ─────────────────────────
@@ -115,6 +136,11 @@ export const listenToMessages = (chatId, callback) => {
       callback(msgs)
     },
     (error) => {
+      Toast.show({
+        type: 'error',
+        text1: 'Connection Error',
+        text2: 'Conversation history sync lost.',
+      })
       console.warn('listenToMessages error:', error.message)
       callback([])
     }
@@ -122,9 +148,15 @@ export const listenToMessages = (chatId, callback) => {
 }
 
 // ─── Typing Indicator ──────────────────────────────────────
-export const setTyping = (chatId, uid, isTyping) => {
+export const setTyping = async (chatId, uid, isTyping) => {
   if (!chatId || !uid) return
-  return setDoc(doc(db, 'chats', chatId, 'typing', uid), { isTyping })
+  try {
+    await setDoc(doc(db, 'chats', chatId, 'typing', uid), { isTyping })
+  } catch (e) {
+    // Kept low-profile (omitted toast here) to prevent recurring popup alerts 
+    // while a user typing rhythm shifts rapidly.
+    console.warn('setTyping error:', e.message)
+  }
 }
 
 export const listenToTyping = (chatId, otherUid, callback) => {

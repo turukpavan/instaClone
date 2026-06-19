@@ -1,7 +1,7 @@
-import React from 'react'
-import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native'
+import React from 'react';
+import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 
-const ChatHeader = ({ username, avatar, isOnline, onBackPress }) => {
+const ChatRoomHeader = ({ username, avatar, isOnline, onBackPress }) => {
   return (
     <View style={styles.header}>
       <TouchableOpacity style={styles.headerLeft} onPress={onBackPress}>
@@ -28,10 +28,10 @@ const ChatHeader = ({ username, avatar, isOnline, onBackPress }) => {
         </View>
       </TouchableOpacity>
     </View>
-  )
-}
+  );
+};
 
-export default ChatHeader
+export default React.memo(ChatRoomHeader);
 
 const styles = StyleSheet.create({
   header: {
@@ -41,6 +41,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderBottomWidth: 0.5,
     borderBottomColor: '#DBDBDB',
+    backgroundColor: '#fff',
   },
   headerLeft: {
     flexDirection: 'row',
@@ -92,4 +93,4 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#8E8E8E',
   },
-})
+});

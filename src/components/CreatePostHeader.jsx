@@ -1,6 +1,12 @@
-import React from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native'
-import Icon from './Icon'
+import React from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  Platform,
+} from 'react-native';
+import Icon from './Icon';
 
 const CreatePostHeader = ({ onBack, onShare, canPost, uploading }) => {
   return (
@@ -20,15 +26,17 @@ const CreatePostHeader = ({ onBack, onShare, canPost, uploading }) => {
         disabled={!canPost}
         style={[styles.shareBtn, !canPost && styles.shareBtnDisabled]}
       >
-        <Text style={[styles.shareBtnText, !canPost && styles.shareBtnTextDisabled]}>
+        <Text
+          style={[styles.shareBtnText, !canPost && styles.shareBtnTextDisabled]}
+        >
           Share
         </Text>
       </TouchableOpacity>
     </View>
-  )
-}
+  );
+};
 
-export default CreatePostHeader
+export default CreatePostHeader;
 
 const styles = StyleSheet.create({
   header: {
@@ -62,4 +70,4 @@ const styles = StyleSheet.create({
   shareBtnTextDisabled: {
     color: '#3897F0',
   },
-})
+});

@@ -1,33 +1,49 @@
-import React from 'react'
-import { View, Text, StyleSheet } from 'react-native'
+import React from 'react';
+import { View, Text, StyleSheet } from 'react-native';
 
-const ChatRoomMessageBubble = ({ item, myUid }) => {
-  const isMe = item.senderId === myUid
+// Defensive time formatter
+const formatTime = timestamp => {
+  if (!timestamp) return 'Sending...';
 
-  const formatTime = (timestamp) => {
-    if (!timestamp) return ''
-    const date = timestamp?.toDate ? timestamp.toDate() : new Date(timestamp)
+  try {
+    const date =
+      typeof timestamp.toDate === 'function'
+        ? timestamp.toDate()
+        : new Date(timestamp);
+
+    if (isNaN(date.getTime())) return 'Sending...';
+
     return date.toLocaleTimeString([], {
       hour: '2-digit',
       minute: '2-digit',
-    })
+    });
+  } catch (error) {
+    return 'Sending...';
   }
+};
+
+const ChatRoomMessageBubble = ({ item, myUid }) => {
+  const isMe = item.senderId === myUid;
 
   return (
     <View style={[styles.bubbleRow, isMe && styles.bubbleRowMe]}>
-      <View style={[styles.bubble, isMe ? styles.bubbleMe : styles.bubbleOther]}>
+      <View
+        style={[styles.bubble, isMe ? styles.bubbleMe : styles.bubbleOther]}
+      >
         <Text style={[styles.bubbleText, isMe && styles.bubbleTextMe]}>
-          {item.text}
+          {item.text} 
         </Text>
       </View>
+
       <Text style={[styles.bubbleTime, isMe && styles.bubbleTimeMe]}>
-        {formatTime(item.time)}
+        {item.time ? formatTime(item.time) : 'Sending...'}
       </Text>
     </View>
-  )
-}
+  );
+};
 
-export default ChatRoomMessageBubble
+// Memoize to prevent unnecessary list re-renders
+export default React.memo(ChatRoomMessageBubble);
 
 const styles = StyleSheet.create({
   bubbleRow: {
@@ -66,4 +82,4 @@ const styles = StyleSheet.create({
   bubbleTimeMe: {
     textAlign: 'right',
   },
-})
+});

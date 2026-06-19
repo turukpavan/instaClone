@@ -1,6 +1,6 @@
-import React from 'react'
-import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native'
-import Icon from './Icon'
+import React from 'react';
+import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native';
+import Icon from './Icon';
 
 const ImageMediaPicker = ({ imageUri, onPress, disabled }) => {
   return (
@@ -21,14 +21,16 @@ const ImageMediaPicker = ({ imageUri, onPress, disabled }) => {
         <View style={styles.placeholderBox}>
           <Icon name="image" size={48} color="#C7C7CC" />
           <Text style={styles.placeholderTitle}>Add a photo</Text>
-          <Text style={styles.placeholderSub}>Tap to choose from camera or gallery</Text>
+          <Text style={styles.placeholderSub}>
+            Tap to choose from camera or gallery
+          </Text>
         </View>
       )}
     </TouchableOpacity>
-  )
-}
+  );
+};
 
-export default ImageMediaPicker
+export default ImageMediaPicker;
 
 const styles = StyleSheet.create({
   imagePicker: {
@@ -68,4 +70,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingHorizontal: 32,
   },
-})
+});

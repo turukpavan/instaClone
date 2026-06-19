@@ -7,24 +7,22 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   StatusBar,
   Animated,
-  PermissionsAndroid,
 } from 'react-native';
-import { launchImageLibrary, launchCamera } from 'react-native-image-picker';
+import Toast from 'react-native-toast-message'; // Import Toast utility
 import { createPost } from '../services/postService';
 import firestore from '@react-native-firebase/firestore';
 import { getAuth } from '@react-native-firebase/auth';
 
 // Shared UI Elements
-import Icon from '../components/Icons';
+import Icon from '../components/Icon';
 import HashtagPill from '../components/HashtagPill';
 import CreatePostHeader from '../components/CreatePostHeader';
 import ImageMediaPicker from '../components/ImageMediaPicker';
-
+import useImagePicker from '../hooks/useImagePicker'
 export default function CreatePostScreen({ navigation }) {
   const [imageUri, setImageUri] = useState(null);
   const [caption, setCaption] = useState('');
@@ -37,56 +35,7 @@ export default function CreatePostScreen({ navigation }) {
   const canPost = !!imageUri && caption.trim().length > 0 && !uploading;
 
   // ── Image Utilities ────────────────────────────────────────────────────────
-  const pickFromGallery = () => {
-    launchImageLibrary(
-      { mediaType: 'photo', quality: 0.9, selectionLimit: 1 },
-      res => {
-        if (res.didCancel || res.errorCode) return;
-        setImageUri(res.assets?.[0]?.uri ?? null);
-      },
-    );
-  };
-
-  const pickFromCamera = async () => {
-    if (Platform.OS === 'android') {
-      try {
-        const granted = await PermissionsAndroid.request(
-          PermissionsAndroid.PERMISSIONS.CAMERA,
-          {
-            title: 'Camera Permission',
-            message: 'Instagram needs access to your camera to take pictures.',
-            buttonPositive: 'OK',
-            buttonNegative: 'Cancel',
-          },
-        );
-        if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
-          Alert.alert(
-            'Permission Denied',
-            'Camera access is required to take photos.',
-          );
-          return;
-        }
-      } catch (err) {
-        console.warn('Permission error: ', err);
-        return;
-      }
-    }
-
-    launchCamera(
-      { mediaType: 'photo', quality: 0.9, saveToPhotos: false },
-      res => {
-        if (res.didCancel || res.errorCode) return;
-        setImageUri(res.assets?.[0]?.uri ?? null);
-      },
-    );
-  };
-
-  const showPickerOptions = () =>
-    Alert.alert('Add photo', '', [
-      { text: 'Camera', onPress: pickFromCamera },
-      { text: 'Photo Library', onPress: pickFromGallery },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+ const { showPickerOptions } = useImagePicker(setImageUri);
 
   // ── Form Submission Execution ──────────────────────────────────────────────
   const handleShare = async () => {
@@ -97,7 +46,7 @@ export default function CreatePostScreen({ navigation }) {
         toValue: 0.9,
         duration: 4000,
         useNativeDriver: false,
-      }).start(); // <-- Fixed syntax error here: changed ) to }
+      }).start();
 
       await createPost(imageUri, caption, location);
 
@@ -114,14 +63,22 @@ export default function CreatePostScreen({ navigation }) {
         duration: 300,
         useNativeDriver: false,
       }).start(() => {
-        // <-- Fixed syntax error here: changed ) to }
         setUploading(false);
+        Toast.show({
+          type: 'success',
+          text1: 'Shared successfully',
+          text2: 'Your new post has been published.',
+        });
         navigation?.goBack?.();
       });
     } catch (err) {
       setUploading(false);
       progressAnim.setValue(0);
-      Alert.alert('Failed to post', err?.message ?? 'Something went wrong.');
+      Toast.show({
+        type: 'error',
+        text1: 'Upload Failed',
+        text2: err?.message || 'Something went wrong.',
+      });
     }
   };
 

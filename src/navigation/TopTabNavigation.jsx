@@ -1,72 +1,60 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
-import { View, Image, StyleSheet } from 'react-native'
-import Ionicons from 'react-native-vector-icons/Ionicons'
+import { View, StyleSheet } from 'react-native'
 
 import HomeScreen from '../screens/HomeScreen'
 import SearchScreen from '../screens/SearchScreen'
 import ChatListScreen from '../screens/ChatListScreen'
-import ReelsScreen from '../screens/ReelsScreen'
 import ProfileScreen from '../screens/ProfileScreen'
-
+import Avatar from '../components/Avatar'
+import { fetchUser } from '../services/userService'
+import { House,Send, Search } from 'lucide-react-native';
 const Tab = createBottomTabNavigator()
 
-// ─── Extracted Helper Function (Safely tracks route, focused, and color) ───
-const getTabBarIcon = (route, focused, color) => {
-  const iconSize = 26
-
+// ─── Extracted Helper Function ──────────────────────────────────────────────
+const getTabBarIcon = (route, focused, user) => {
+  const iconSize = 30
+  const focusedColor = '#000'
+  const unFocusedColor = '#999'
   // ── Home ──
   if (route.name === 'Home') {
     return (
-      <Ionicons 
-        name={focused ? 'home' : 'home-outline'} 
-        size={iconSize} 
-        color={color} 
-      />
+      <House size={iconSize}
+        color={focused ? focusedColor : unFocusedColor}
+          />
     )
   }
 
   // ── Search ──
-  if (route.name === 'Search') {
-    return (
-      <Ionicons 
-        name={focused ? 'search' : 'search-outline'} 
-        size={iconSize} 
-        color={color} 
-      />
-    )
-  }
-
-  // ── Add Post ──
   if (route.name === 'chat') {
     return (
-      <Ionicons 
-        name={focused ? 'paper-plane' : 'paper-plane-outline'} 
-        size={28} 
-        color={color} 
-      />
+      <Send size={iconSize}
+        color={focused ? focusedColor : unFocusedColor}
+        strokeWidth={focused ? 2.5 : 1.75}  />
     )
   }
 
-  // ── Reels ──
-  if (route.name === 'Reels') {
+  // ── Chat ──
+  if (route.name === 'Search') {
     return (
-      <Ionicons 
-        name={focused ? 'play' : 'play-outline'} 
-        size={iconSize} 
-        color={color} 
-      />
+      <Search size={iconSize}
+        color={focused ? focusedColor : unFocusedColor}
+        strokeWidth={focused ? 2.5 : 1.75}  />
     )
   }
+
+
 
   // ── Profile ──
   if (route.name === 'Profile') {
     return (
       <View style={[styles.profileThumb, focused && styles.profileThumbActive]}>
-        <Image
-          source={{ uri: 'https://i.pravatar.cc/150?img=1' }}
-          style={styles.profileImg}
-        />
+        <Avatar
+          uri={user?.profilePicture}
+          initials={user?.initial} //  Added optional chaining here to prevent null crashes
+          color="#E0E0E0"
+          size={25} // Scaled nicely to fit inside the 26px thumb container
+        />      
       </View>
     )
   }
@@ -75,6 +63,21 @@ const getTabBarIcon = (route, focused, color) => {
 }
 
 const TabNavigator = () => {
+  const [userData, setUserData] = useState(null);
+
+  useEffect(() => {
+    const initializeData = async () => {
+      try {
+        const uData = await fetchUser();
+        if (uData) setUserData(uData);
+      } catch (error) {
+        console.error("Initialization error in profile:", error);
+      }
+    };
+
+    initializeData();
+  }, []);
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -83,8 +86,8 @@ const TabNavigator = () => {
         tabBarStyle: styles.tabBar,
         tabBarActiveTintColor: '#000000',
         tabBarInactiveTintColor: '#262626',
-        // React Navigation passes { focused, color } here; we forward them to our helper
-        tabBarIcon: ({ focused, color }) => getTabBarIcon(route, focused, color),
+        //  Fixed argument syntax below (removed 'user=')
+        tabBarIcon: ({ focused }) => getTabBarIcon(route, focused, userData),
       })}
     >
       <Tab.Screen name="Home"    component={HomeScreen} />
@@ -97,7 +100,7 @@ const TabNavigator = () => {
 
 export default TabNavigator
 
-// ─── Styles ────────────────────────────────────────────────
+// ─── Styles ──────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   tabBar: {
     backgroundColor: '#fff',
@@ -108,19 +111,15 @@ const styles = StyleSheet.create({
     paddingTop: 6,
   },
   profileThumb: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    padding: 1,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 3,
+    borderColor: '#bbbbbb',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   profileThumbActive: {
     borderColor: '#000000', 
-  },
-  profileImg: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 12,
   },
 })

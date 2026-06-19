@@ -9,8 +9,8 @@ import {
   Platform,
   ScrollView,
   ActivityIndicator,
-  Alert,
 } from 'react-native'
+import Toast from 'react-native-toast-message' // Import Toast utility
 import { getAuth, signInWithEmailAndPassword } from '@react-native-firebase/auth'
 
 const LoginScreen = ({ navigation }) => {
@@ -21,7 +21,11 @@ const LoginScreen = ({ navigation }) => {
 
   const handleLogin = async () => {
     if (!email || !password) {
-      Alert.alert('Error', 'Please fill in all fields')
+      Toast.show({
+        type: 'error',
+        text1: 'Validation Error',
+        text2: 'Please fill in all fields',
+      });
       return
     }
 
@@ -29,6 +33,14 @@ const LoginScreen = ({ navigation }) => {
       const authInstance = getAuth()
       setLoading(true)
       await signInWithEmailAndPassword(authInstance, email.trim(), password)
+      
+      // Show success toast on login success
+      Toast.show({
+        type: 'success',
+        text1: 'Welcome Back',
+        text2: 'Logged in successfully!',
+      });
+
       navigation.replace('Main')
     } catch (error) {
       const messages = {
@@ -37,7 +49,11 @@ const LoginScreen = ({ navigation }) => {
         'auth/invalid-email':     'Please enter a valid email.',
         'auth/too-many-requests': 'Too many attempts. Try again later.',
       }
-      Alert.alert('Login Failed', messages[error.code] || error.message)
+      Toast.show({
+        type: 'error',
+        text1: 'Login Failed',
+        text2: messages[error.code] || error.message,
+      });
     } finally {
       setLoading(false)
     }
@@ -147,7 +163,7 @@ const styles = StyleSheet.create({
     height: 48,
   },
   input: {
-    flex: 1, // Balanced structural styling directly inside definition
+    flex: 1,
     fontSize: 14,
     color: '#262626',
     height: '100%',
