@@ -3,7 +3,7 @@ import React from 'react';
 import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
 import Avatar from './Avatar';
 import { MessageCircle,Heart,Send, Bookmark } from 'lucide-react-native';
-const PostItem = ({ item, onLike, onSave }) => (
+const PostItem = ({ item }) => (
   <View style={styles.postContainer}>
     {/* Post Header */}
     <View style={styles.postHeader}>
@@ -24,7 +24,7 @@ const PostItem = ({ item, onLike, onSave }) => (
     </View>
 
     {/* Post Image */}
-    <TouchableOpacity activeOpacity={0.9} onPress={() => onLike(item.id)}>
+    <TouchableOpacity activeOpacity={0.9} >
       <Image source={{ uri: item.imageUrl }} style={styles.postImage} />
     </TouchableOpacity>
 
@@ -32,7 +32,6 @@ const PostItem = ({ item, onLike, onSave }) => (
     <View style={styles.postActions}>
       <View style={styles.postActionsLeft}>
         <TouchableOpacity
-          onPress={() => onLike(item.id)}
           style={styles.actionBtn}
         >
           <Heart size={30}/>
@@ -44,7 +43,7 @@ const PostItem = ({ item, onLike, onSave }) => (
           <Send size={30}/>
         </TouchableOpacity>
       </View>
-      <TouchableOpacity onPress={() => onSave(item.id)}>
+      <TouchableOpacity>
           <Bookmark size={30}/>
       </TouchableOpacity>
     </View>

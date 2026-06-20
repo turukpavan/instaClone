@@ -5,7 +5,7 @@ import { View, StyleSheet } from 'react-native'
 import HomeScreen from '../screens/HomeScreen'
 import SearchScreen from '../screens/SearchScreen'
 import ChatListScreen from '../screens/ChatListScreen'
-import ProfileScreen from '../screens/ProfileScreen'
+import ProfileDrawerNavigator from '../navigation/ProfileDrawerNavigator'
 import Avatar from '../components/Avatar'
 import { fetchUser } from '../services/userService'
 import { House,Send, Search } from 'lucide-react-native';
@@ -93,7 +93,7 @@ const TabNavigator = () => {
       <Tab.Screen name="Home"    component={HomeScreen} />
       <Tab.Screen name="chat"     component={ChatListScreen} />
       <Tab.Screen name="Search"  component={SearchScreen} />
-      <Tab.Screen name="Profile" component={ProfileScreen} />
+      <Tab.Screen name="Profile" component={ProfileDrawerNavigator} />
     </Tab.Navigator>
   )
 }

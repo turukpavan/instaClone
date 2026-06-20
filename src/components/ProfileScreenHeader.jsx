@@ -3,14 +3,19 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 // Import your standalone Avatar component
 import Avatar from './Avatar';
 import { Grid3X3 } from 'lucide-react-native';
-
+import { Menu } from 'lucide-react-native';
+import { useNavigation, DrawerActions } from '@react-navigation/native';
 export default function ProfileScreenHeader({ userData }) {
+  const navigation = useNavigation();
+  const openDrawer = () => navigation.dispatch(DrawerActions.openDrawer());
   return (
     <>
       {/* Top Header */}
       <View style={styles.topHeader}>
         <Text style={styles.username}>@ {userData?.username}</Text>
-        <Text style={styles.menu}>☰</Text>
+        <TouchableOpacity onPress={openDrawer}>
+        <Menu size={30}/>
+        </TouchableOpacity>
       </View>
 
       {/* Profile Section */}

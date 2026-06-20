@@ -20,6 +20,7 @@ import firestore, {
 } from '@react-native-firebase/firestore';
 import Avatar from './Avatar';
 import FeedHeader from './FeedHeader';
+import { Plus } from 'lucide-react-native'; 
 
 const db = getFirestore();
 const auth = getAuth();
@@ -72,10 +73,13 @@ const StoryItem = ({ item, onAddStory, onOpenStory }) => {
       >
         <Avatar uri={user.profilePicture} initials={user.initial} size={61} />
 
-        {item.isYou && !item.hasStory && (
-          <View style={styles.addBtn}>
-            <Text style={styles.addBtnText}>+</Text>
-          </View>
+        {item.isYou && (
+          <TouchableOpacity 
+          style={styles.addBtn}
+          onPress={()=>onAddStory()}
+          >
+            <Plus size={15}/>
+          </TouchableOpacity>
         )}
       </View>
 
@@ -212,9 +216,9 @@ const styles = StyleSheet.create({
     bottom: 0,
     right: 0,
     backgroundColor: '#0095F6',
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 25,
+    height: 25,
+    borderRadius: 12.5,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
