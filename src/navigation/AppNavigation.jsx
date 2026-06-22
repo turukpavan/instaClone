@@ -9,6 +9,7 @@ import SignupScreen from '../screens/SignupScreen';
 import ChatRoomScreen from '../screens/ChatRoomScreen'
 import CreatePostScreen from '../screens/CreatePostScreen'
 import ShowStoriesScreen from '../screens/ShowStoriesScreen'
+import ProfileScreen from '../screens/ProfileScreen'
 const Stack = createNativeStackNavigator();
 
 const AppNavigation = () => {
@@ -37,6 +38,7 @@ const AppNavigation = () => {
           <Stack.Screen name="ChatRoom" component={ChatRoomScreen} />
           <Stack.Screen name="CreatePost" component={CreatePostScreen} />
           <Stack.Screen name="ShowStories" component={ShowStoriesScreen} />
+          <Stack.Screen name="UserProfileScreen" component={ProfileScreen} />
 
           </>
         ) : (

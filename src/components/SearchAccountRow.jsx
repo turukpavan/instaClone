@@ -1,10 +1,36 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  ActivityIndicator,
+} from 'react-native';
 import Avatar from './Avatar';
+import { toggleFollowUser } from '../services/userService';
+import { useNavigation } from '@react-navigation/native';
 
 export default function SearchAccountRow({ item }) {
+  const navigation = useNavigation();
+  const [follow, setFollow] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const handleFollow = async () => {
+    setLoading(true); // 2. Start spinner
+    const isFollowingNow = await toggleFollowUser(item.uid);
+
+    if (isFollowingNow !== null) {
+      setFollow(isFollowingNow);
+    }
+    setLoading(false);
+  };
   return (
-    <TouchableOpacity style={styles.row} activeOpacity={0.7}>
+    <TouchableOpacity
+      style={styles.row}
+      activeOpacity={0.7}
+      onPress={() => navigation.navigate('UserProfileScreen',{
+        uid : item.uid
+      })}
+    >
       <Avatar initials={item.initial} color={item.color} size={46} />
       <View style={styles.rowInfo}>
         <Text style={styles.rowName}>{item.username}</Text>
@@ -12,8 +38,19 @@ export default function SearchAccountRow({ item }) {
           {item.fullName} · {item.followers.length}
         </Text>
       </View>
-      <TouchableOpacity style={styles.followBtn} activeOpacity={0.7}>
-        <Text style={styles.followBtnText}>Follow</Text>
+      <TouchableOpacity
+        style={[styles.followBtn, loading && styles.disabledBtn]}
+        activeOpacity={0.7}
+        onPress={handleFollow}
+        disabled={loading} // Prevent multiple clicks while loading
+      >
+        {loading ? (
+          <ActivityIndicator size="small" color="#000" />
+        ) : (
+          <Text style={styles.followBtnText}>
+            {!follow ? 'Follow' : 'Unfollow'}
+          </Text>
+        )}
       </TouchableOpacity>
     </TouchableOpacity>
   );

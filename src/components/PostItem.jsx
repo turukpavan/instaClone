@@ -3,7 +3,9 @@ import React from 'react';
 import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
 import Avatar from './Avatar';
 import { MessageCircle,Heart,Send, Bookmark } from 'lucide-react-native';
-const PostItem = ({ item }) => (
+const PostItem = ({ item }) => {
+  
+  return(
   <View style={styles.postContainer}>
     {/* Post Header */}
     <View style={styles.postHeader}>
@@ -61,7 +63,7 @@ const PostItem = ({ item }) => (
       <Text style={styles.timeText}>{item.time}</Text>
     </View>
   </View>
-);
+)};
 
 export default PostItem;
 

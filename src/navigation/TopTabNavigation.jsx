@@ -5,10 +5,11 @@ import { View, StyleSheet } from 'react-native'
 import HomeScreen from '../screens/HomeScreen'
 import SearchScreen from '../screens/SearchScreen'
 import ChatListScreen from '../screens/ChatListScreen'
-import ProfileDrawerNavigator from '../navigation/ProfileDrawerNavigator'
 import Avatar from '../components/Avatar'
 import { fetchUser } from '../services/userService'
 import { House,Send, Search } from 'lucide-react-native';
+import ProfileScreen from '../screens/ProfileScreen'
+import { getAuth } from '@react-native-firebase/auth'
 const Tab = createBottomTabNavigator()
 
 // ─── Extracted Helper Function ──────────────────────────────────────────────
@@ -66,9 +67,10 @@ const TabNavigator = () => {
   const [userData, setUserData] = useState(null);
 
   useEffect(() => {
+    const uid = getAuth().currentUser.uid
     const initializeData = async () => {
       try {
-        const uData = await fetchUser();
+        const uData = await fetchUser(uid);
         if (uData) setUserData(uData);
       } catch (error) {
         console.error("Initialization error in profile:", error);
@@ -93,7 +95,7 @@ const TabNavigator = () => {
       <Tab.Screen name="Home"    component={HomeScreen} />
       <Tab.Screen name="chat"     component={ChatListScreen} />
       <Tab.Screen name="Search"  component={SearchScreen} />
-      <Tab.Screen name="Profile" component={ProfileDrawerNavigator} />
+      <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   )
 }

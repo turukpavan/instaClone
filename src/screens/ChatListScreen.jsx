@@ -145,6 +145,7 @@ const ChatListScreen = ({ navigation }) => {
           {searching ? (
             <ActivityIndicator style={{ marginTop: 30 }} color="#0095F6" />
           ) : (
+            // shows after search # searchlist
             <FlatList
               data={searchResults}
               keyExtractor={item => item.uid || item.docId}

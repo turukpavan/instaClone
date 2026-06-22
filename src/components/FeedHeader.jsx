@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   Platform,
 } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Plus, Heart } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 const FeedHeader = () => {

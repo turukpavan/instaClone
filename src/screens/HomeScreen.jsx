@@ -6,36 +6,12 @@ import {
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useEffect, useState } from 'react';
 import StoriesPanel from '../components/StoriesPanel';
 import PostItem from '../components/PostItem';
 import usePosts from '../hooks/usePosts';
-import useImagePicker from '../hooks/useImagePicker';
-import { createStory } from '../services/storiesService';
 const HomeScreen = ({ navigation }) => {
-  const { posts, loading, refreshing, refreshPosts, setPosts } = usePosts();
-
-  const [imageUri, setImageUri] = useState(null);
-
-  const { showPickerOptions } = useImagePicker(setImageUri);
-
-  useEffect(() => {
-    console.log('Selected image:', imageUri);
-
-    if (!imageUri) return;
-
-    const uploadStory = async () => {
-      try {
-        await createStory(imageUri);
-        console.log('Story uploaded successfully');
-        setImageUri(null);
-      } catch (error) {
-        console.log('Upload error:', error);
-      }
-    };
-
-    uploadStory();
-  }, [imageUri]);
+  const { posts, loading, refreshing, refreshPosts } = usePosts();
+ 
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -44,7 +20,7 @@ const HomeScreen = ({ navigation }) => {
         <ActivityIndicator
           size="large"
           color="#3897F0"
-          style={{ marginTop: 40 }}
+          style={styles.ActIndicator}
         />
       ) : (
         <FlatList
@@ -52,7 +28,6 @@ const HomeScreen = ({ navigation }) => {
           keyExtractor={item => item.id}
           ListHeaderComponent={
             <StoriesPanel
-              showPickerOptions={showPickerOptions}
               navigation={navigation}
             />
           }
@@ -78,4 +53,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#fff',
   },
+  ActIndicator :{
+    marginTop : '40'
+  }
 });

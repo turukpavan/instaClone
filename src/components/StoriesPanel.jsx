@@ -7,53 +7,20 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  ActivityIndicator,
 } from 'react-native';
 
+import Toast from 'react-native-toast-message';
 import { getAuth } from '@react-native-firebase/auth';
-
-import firestore, {
-  collection,
-  getDocs,
-  getFirestore,
-  query,
-  where,
-} from '@react-native-firebase/firestore';
 import Avatar from './Avatar';
 import FeedHeader from './FeedHeader';
-import { Plus } from 'lucide-react-native'; 
+import { Plus } from 'lucide-react-native';
+import useImagePicker from '../hooks/useImagePicker';
+import { createStory, fetchStories } from '../services/storiesService';
 
-const db = getFirestore();
 const auth = getAuth();
 
-const StoryItem = ({ item, onAddStory, onOpenStory }) => {
-  const [user, setUser] = useState({});
- 
-
-  useEffect(() => {
-     const getUser = async () => {
-    if (!item.id) {
-      console.error('fetchUser error: No UID provided');
-      return null;
-    }
-
-    try {
-      const doc = await firestore().collection('users').doc(item.id).get();
-
-      if (doc.exists) {
-        setUser(doc.data());
-      }
-
-      return null;
-    } catch (error) {
-      console.error('Error fetching user:', error);
-      return null;
-    }
-  };
-    getUser();
-  }, [item.id]);
-
-  console.log(user);
-
+const StoryItem = ({ item, onAddStory, onOpenStory, uploading }) => {
   return (
     <TouchableOpacity
       style={styles.storyItem}
@@ -71,14 +38,23 @@ const StoryItem = ({ item, onAddStory, onOpenStory }) => {
           item.isYou && !item.hasStory && styles.storyRingYou,
         ]}
       >
-        <Avatar uri={user.profilePicture} initials={user.initial} size={61} />
+        <Avatar
+          uri={item.imageUrl || item.profilePicture}
+          initials={item.initial}
+          size={61}
+        />
 
         {item.isYou && (
-          <TouchableOpacity 
-          style={styles.addBtn}
-          onPress={()=>onAddStory()}
+          <TouchableOpacity
+            style={styles.addBtn}
+            onPress={onAddStory}
+            disabled={uploading}
           >
-            <Plus size={15}/>
+            {uploading ? (
+              <ActivityIndicator size="small" color="#fff" />
+            ) : (
+              <Plus size={15} color="#fff" />
+            )}
           </TouchableOpacity>
         )}
       </View>
@@ -90,63 +66,66 @@ const StoryItem = ({ item, onAddStory, onOpenStory }) => {
   );
 };
 
-const StoriesPanel = ({ showPickerOptions, navigation }) => {
+const StoriesPanel = ({ navigation }) => {
   const [stories, setStories] = useState([]);
+  const [imageUri, setImageUri] = useState(null);
+  const [uploading, setUploading] = useState(false);
 
+  const { showPickerOptions } = useImagePicker(setImageUri);
+
+  // Load stories
+  const loadStories = async () => {
+    try {
+      const data = await fetchStories();
+      setStories(data);
+    } catch (error) {
+      console.log('Fetch stories error:', error);
+    }
+  };
+
+  // Initial fetch
   useEffect(() => {
-    fetchStories();
+    loadStories();
   }, []);
 
-  const fetchStories = async () => {
-    const currentUser = auth.currentUser;
-    if (!currentUser) return;
+  // Upload story when image selected
+  useEffect(() => {
+    if (!imageUri) return;
 
-    const now = new Date();
+    const uploadStory = async () => {
+      setUploading(true);
 
-    const q = query(collection(db, 'stories'), where('expiresAt', '>', now));
+      try {
+        await createStory(imageUri);
 
-    const snapshot = await getDocs(q);
+        Toast.show({
+          type: 'success',
+          text1: 'Story uploaded',
+          text2: 'Your story is now live 🚀',
+        });
 
-    const groupedStories = {};
-    let hasMyStory = false;
+        await loadStories();
+        setImageUri(null);
+      } catch (error) {
+        console.log('Upload error:', error);
 
-    snapshot.forEach(doc => {
-      const story = doc.data();
-
-      if (!groupedStories[story.userId]) {
-        groupedStories[story.userId] = {
-          id: story.userId,
-          username: story.username,
-          avatar: story.userAvatar,
-          userId: story.userId,
-          hasStory: true,
-        };
+        Toast.show({
+          type: 'error',
+          text1: 'Upload failed',
+          text2: 'Something went wrong',
+        });
+      } finally {
+        setUploading(false);
       }
+    };
 
-      if (story.userId === currentUser.uid) {
-        hasMyStory = true;
-      }
-    });
-
-    const storiesArray = Object.values(groupedStories).filter(
-      story => story.userId !== currentUser.uid,
-    );
-
-    storiesArray.unshift({
-      id: currentUser.uid,
-      userId: currentUser.uid,
-      username: 'Your Story',
-      avatar: currentUser.photoURL || 'https://i.pravatar.cc/150?img=1',
-      isYou: true,
-      hasStory: hasMyStory,
-    });
-
-    setStories(storiesArray);
-  };
+    uploadStory();
+  }, [imageUri]);
 
   return (
     <View style={styles.storiesContainer}>
-      <FeedHeader/>
+      <FeedHeader />
+
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -156,11 +135,12 @@ const StoriesPanel = ({ showPickerOptions, navigation }) => {
           <StoryItem
             key={story.id}
             item={story}
+            uploading={uploading}
             onAddStory={showPickerOptions}
-            onOpenStory={stry =>
+            onOpenStory={selectedStory =>
               navigation.navigate('ShowStories', {
-                userId: stry.userId,
-                isOwner: stry.userId === auth.currentUser.uid,
+                userId: selectedStory.userId,
+                isOwner: selectedStory.userId === auth.currentUser?.uid,
               })
             }
           />
@@ -203,14 +183,6 @@ const styles = StyleSheet.create({
     borderColor: '#DBDBDB',
   },
 
-  storyAvatar: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    borderWidth: 2,
-    borderColor: '#fff',
-  },
-
   addBtn: {
     position: 'absolute',
     bottom: 0,
@@ -223,13 +195,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1.5,
     borderColor: '#fff',
-  },
-
-  addBtnText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 18,
   },
 
   storyUsername: {

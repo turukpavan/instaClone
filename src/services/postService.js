@@ -1,5 +1,5 @@
 // services/postService.js
-import firestore, {
+import {
   getFirestore,
   collection,
   doc,
@@ -11,20 +11,23 @@ import firestore, {
   orderBy,
   limit,
   onSnapshot,
+  getDocs,
+  where,
 } from '@react-native-firebase/firestore';
 import { getAuth } from '@react-native-firebase/auth';
 
-import uploadImageToCloudinary from './cloudinaryService'
+import { uploadImageToCloudinary } from './cloudinaryService'
+import { fetchUser } from './userService';
 
 const db = getFirestore();
 const auth = getAuth();
- const currentUser = auth.currentUser;
-  const uid = currentUser.uid;
 
 
 
 export const createPost = async (imageUri, caption, location) => {
- 
+  const currentUser = await fetchUser();
+  const uid = auth.currentUser?.uid;
+
   if (!currentUser) throw new Error('User must be logged in');
 
 
@@ -36,17 +39,21 @@ export const createPost = async (imageUri, caption, location) => {
     // 💡 FIXED: Remove the manual extension append step.
     // Cloudinary will infer the type safely from the file's multipart blob data.
     const fileName = `${uid}_${postId}`;
-
+   
+    
+    
     const imageUrl = await uploadImageToCloudinary(imageUri, fileName);
+    
     console.log('✅ Image uploaded to Cloudinary:', imageUrl);
 
-    const hashtags = caption.match(/#\w+/g)?.map(h => h.slice(1)) || [];
-
+const safeCaption = caption || "";
+const hashtags = safeCaption.match(/#\w+/g)?.map(h => h.slice(1)) || [];
     await setDoc(newPostDocRef, {
       postId,
       userId: uid,
-      username: currentUser.displayName || 'Anonymous',
-      userAvatar: currentUser.photoURL || '',
+      username: currentUser.username || 'Anonymous',
+      profilePicture: currentUser.profilePicture || '',
+      initial : currentUser.initial,
       imageUrl,
       caption,
       hashtags,
@@ -72,43 +79,47 @@ export const createPost = async (imageUri, caption, location) => {
 
 export const fetchPosts = async () => {
   try {
-    const snapshot = await firestore()
-      .collection('posts')
-      .orderBy('createdAt', 'desc') // Or whichever field you use
-      .get();
+    const q = query(
+      collection(db, 'posts'),
+      orderBy('createdAt', 'desc')
+    );
 
-    // 🚫 If you just return snapshot, or snapshot.docs, it won't work correctly
-    //  You must map each document down to its raw object data!
+    const snapshot = await getDocs(q);
+
     const posts = snapshot.docs.map(doc => ({
       id: doc.id,
-      ...doc.data()
+      ...doc.data(),
     }));
-
-    console.log("🔥 Raw Firebase Data Fetched:", posts); // Add this log to debug!
-    return posts; 
+    return posts;
   } catch (error) {
-    console.error("Error fetching posts from Firestore:", error);
-    return []; // Return empty array so the hook fallback kicks in safely
+    console.error('Error fetching posts from Firestore:', error.message);
+    return [];
   }
 };
 
- export  const fetchCurrentUserPosts = async () => {
-    try {
-      const snapshot = await firestore()
-        .collection('posts')
-        .where('userId', '==', uid)
-        .get()
+export const fetchCurrentUserPosts = async (uid) => {
 
-      const userPosts = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-      }))
+  if (!uid) return [];
 
-      return userPosts
-    } catch (error) {
-      console.log(error.message)
-    }
+  try {
+    const q = query(
+      collection(db, 'posts'),
+      where('userId', '==', uid)
+    );
+
+    const querySnapshot = await getDocs(q);
+
+    const posts = querySnapshot.docs.map(dc => ({
+      id: dc.id,
+      ...dc.data(),
+    }));
+
+    return posts;
+  } catch (error) {
+    console.log(error.message);
+    return [];
   }
+};
 
 // ── Real-time listener (live updates) ──────────────────────
 export const subscribeToPosts = callback => {
@@ -119,7 +130,6 @@ export const subscribeToPosts = callback => {
   );
   return onSnapshot(q, snapshot => {
     const posts = snapshot.docs.map(docs => ({ id: docs.id, ...docs.data() }));
-    console.log(posts, "posts");
     callback(posts);
   });
 };

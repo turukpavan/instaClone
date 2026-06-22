@@ -11,7 +11,8 @@
 export const normalizePost = (post) => ({
   id: post.id ?? post.postId,
   username: post.username ?? 'unknown',
-  userAvatar: post.userAvatar ?? 'https://i.pravatar.cc/150',
+  initial : post.initial,
+  profilePicture: post.profilePicture ?? '',
   imageUrl: post.imageUrl ?? '',
   caption: post.caption ?? '',
   likesCount: post.likesCount ?? 0,
