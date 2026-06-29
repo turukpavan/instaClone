@@ -12,13 +12,11 @@ import { getAuth } from '@react-native-firebase/auth';
 const { width } = Dimensions.get('window');
 const imageSize = width / 3;
 
-export default function ProfileScreen({ route }) {
-  // 2. Destructure the passed uid from navigation params
+export default function ProfileScreen({ route, navigation }) {
   const { uid: targetUid } = route.params || {};
   
     const currentUserId = getAuth().currentUser?.uid;
   
-  // 3. Determine if this profile belongs to the logged-in user
   const isCurrentUser = !targetUid || targetUid === currentUserId;
   const activeUid = isCurrentUser ? currentUserId : targetUid;
 
@@ -47,14 +45,11 @@ useEffect(() => {
           setMyStory(allStories[0]);
         }
       } else {
-        // IF IT'S SOMEONE ELSE: Search the array to see if this specific user has an active story
         const theirStory = allStories.find(story => story.userId === activeUid);
         
         if (theirStory) {
-          // Found their story! Set it to state
           setMyStory(theirStory);
         } else {
-          // They don't have any active stories right now
           setMyStory(null);
         }
       }
@@ -90,11 +85,11 @@ useEffect(() => {
         keyExtractor={item => item.id}
         numColumns={3}
         ListHeaderComponent={
-          // 5. Pass isCurrentUser down into your header component
           <ProfileScreenHeader 
             userData={userData} 
             myStory={myStory} 
             isCurrentUser={isCurrentUser} 
+            openDrawer={()=>navigation.openDrawer()}
           />
         }
         renderItem={({ item }) => (

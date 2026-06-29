@@ -42,7 +42,6 @@ const ChatRoomMessageBubble = ({ item, myUid }) => {
   );
 };
 
-// Memoize to prevent unnecessary list re-renders
 export default React.memo(ChatRoomMessageBubble);
 
 const styles = StyleSheet.create({

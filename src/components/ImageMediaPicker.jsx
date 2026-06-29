@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native';
-import Icon from './Icon';
+import { Camera, Image as ImageIcon } from 'lucide-react-native';
 
 const ImageMediaPicker = ({ imageUri, onPress, disabled }) => {
   return (
@@ -14,12 +14,12 @@ const ImageMediaPicker = ({ imageUri, onPress, disabled }) => {
         <>
           <Image source={{ uri: imageUri }} style={styles.previewImage} />
           <View style={styles.rePickBadge}>
-            <Icon name="camera" size={14} color="#fff" />
+            <Camera />
           </View>
         </>
       ) : (
         <View style={styles.placeholderBox}>
-          <Icon name="image" size={48} color="#C7C7CC" />
+          <ImageIcon  />
           <Text style={styles.placeholderTitle}>Add a photo</Text>
           <Text style={styles.placeholderSub}>
             Tap to choose from camera or gallery

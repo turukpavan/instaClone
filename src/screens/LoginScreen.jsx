@@ -10,6 +10,7 @@ import {
   ScrollView,
   ActivityIndicator,
 } from 'react-native'
+import { setupFcm } from '../services/notificationService'
 import Toast from 'react-native-toast-message' // Import Toast utility
 import { getAuth, signInWithEmailAndPassword } from '@react-native-firebase/auth'
 
@@ -32,9 +33,15 @@ const LoginScreen = ({ navigation }) => {
     try {
       const authInstance = getAuth()
       setLoading(true)
-      await signInWithEmailAndPassword(authInstance, email.trim(), password)
+      const userCredential = await signInWithEmailAndPassword(
+        authInstance,
+        email.trim(),
+        password
+      )
+
+      // ✅ Save FCM token after successful login
+      await setupFcm(userCredential.user.uid)
       
-      // Show success toast on login success
       Toast.show({
         type: 'success',
         text1: 'Welcome Back',
@@ -71,7 +78,6 @@ const LoginScreen = ({ navigation }) => {
       >
         <Text style={styles.logo}>Instagram</Text>
 
-        {/* Email Input */}
         <View style={styles.inputWrapper}>
           <TextInput
             style={styles.input}
@@ -84,7 +90,6 @@ const LoginScreen = ({ navigation }) => {
           />
         </View>
 
-        {/* Password Input */}
         <View style={styles.inputWrapper}>
           <TextInput
             style={styles.input}
@@ -99,12 +104,10 @@ const LoginScreen = ({ navigation }) => {
           </TouchableOpacity>
         </View>
 
-        {/* Forgot Password Link */}
         <TouchableOpacity style={styles.forgotContainer}>
           <Text style={styles.forgotText}>Forgot password?</Text>
         </TouchableOpacity>
 
-        {/* Action Button */}
         <TouchableOpacity
           style={[styles.loginBtn, loading && styles.loginBtnDisabled]}
           onPress={handleLogin}
@@ -117,7 +120,6 @@ const LoginScreen = ({ navigation }) => {
           )}
         </TouchableOpacity>
 
-        {/* Footer Navigation */}
         <View style={styles.signupRow}>
           <Text style={styles.signupGray}>Don't have an account? </Text>
           <TouchableOpacity onPress={() => navigation.navigate('Signup')}>

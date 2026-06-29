@@ -1,50 +1,49 @@
-import React, { useEffect, useState } from 'react'
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
-import { View, StyleSheet } from 'react-native'
-
-import HomeScreen from '../screens/HomeScreen'
-import SearchScreen from '../screens/SearchScreen'
-import ChatListScreen from '../screens/ChatListScreen'
-import Avatar from '../components/Avatar'
-import { fetchUser } from '../services/userService'
-import { House,Send, Search } from 'lucide-react-native';
-import ProfileScreen from '../screens/ProfileScreen'
-import { getAuth } from '@react-native-firebase/auth'
-const Tab = createBottomTabNavigator()
+import Avatar from '../components/Avatar';
+import HomeScreen from '../screens/HomeScreen';
+import { View, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import SearchScreen from '../screens/SearchScreen';
+import { fetchUser } from '../services/userService';
+import { getAuth } from '@react-native-firebase/auth';
+import ChatListScreen from '../screens/ChatListScreen';
+import { House, Send, Search } from 'lucide-react-native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import ProfileScreen from '../screens/ProfileScreen';
+const Tab = createBottomTabNavigator();
 
 // ─── Extracted Helper Function ──────────────────────────────────────────────
 const getTabBarIcon = (route, focused, user) => {
-  const iconSize = 30
-  const focusedColor = '#000'
-  const unFocusedColor = '#999'
+  const iconSize = 30;
+  const focusedColor = '#000';
+  const unFocusedColor = '#999';
   // ── Home ──
   if (route.name === 'Home') {
     return (
-      <House size={iconSize}
-        color={focused ? focusedColor : unFocusedColor}
-          />
-    )
+      <House size={iconSize} color={focused ? focusedColor : unFocusedColor} />
+    );
   }
 
   // ── Search ──
   if (route.name === 'chat') {
     return (
-      <Send size={iconSize}
+      <Send
+        size={iconSize}
         color={focused ? focusedColor : unFocusedColor}
-        strokeWidth={focused ? 2.5 : 1.75}  />
-    )
+        strokeWidth={focused ? 2.5 : 1.75}
+      />
+    );
   }
 
   // ── Chat ──
   if (route.name === 'Search') {
     return (
-      <Search size={iconSize}
+      <Search
+        size={iconSize}
         color={focused ? focusedColor : unFocusedColor}
-        strokeWidth={focused ? 2.5 : 1.75}  />
-    )
+        strokeWidth={focused ? 2.5 : 1.75}
+      />
+    );
   }
-
-
 
   // ── Profile ──
   if (route.name === 'Profile') {
@@ -55,25 +54,25 @@ const getTabBarIcon = (route, focused, user) => {
           initials={user?.initial} //  Added optional chaining here to prevent null crashes
           color="#E0E0E0"
           size={25} // Scaled nicely to fit inside the 26px thumb container
-        />      
+        />
       </View>
-    )
+    );
   }
 
-  return null
-}
+  return null;
+};
 
 const TabNavigator = () => {
   const [userData, setUserData] = useState(null);
 
   useEffect(() => {
-    const uid = getAuth().currentUser.uid
+    const uid = getAuth().currentUser.uid;
     const initializeData = async () => {
       try {
         const uData = await fetchUser(uid);
         if (uData) setUserData(uData);
       } catch (error) {
-        console.error("Initialization error in profile:", error);
+        console.error('Initialization error in profile:', error);
       }
     };
 
@@ -92,15 +91,15 @@ const TabNavigator = () => {
         tabBarIcon: ({ focused }) => getTabBarIcon(route, focused, userData),
       })}
     >
-      <Tab.Screen name="Home"    component={HomeScreen} />
-      <Tab.Screen name="chat"     component={ChatListScreen} />
-      <Tab.Screen name="Search"  component={SearchScreen} />
+      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="chat" component={ChatListScreen} />
+      <Tab.Screen name="Search" component={SearchScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
-  )
-}
+  );
+};
 
-export default TabNavigator
+export default TabNavigator;
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
@@ -122,6 +121,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   profileThumbActive: {
-    borderColor: '#000000', 
+    borderColor: '#000000',
   },
-})
+});

@@ -10,11 +10,9 @@ import {
 } from 'react-native';
 import Toast from 'react-native-toast-message'; // Import Toast utility
 
-// Standalone Component Imports
 import ExploreGridPost from '../components/ExploreGridPost';
 import SearchAccountRow from '../components/SearchAccountRow';
 
-// Import your Firebase services
 import { searchUsers } from '../services/userService'; 
 import { fetchPosts } from "../services/postService";
 import { getAuth } from '@react-native-firebase/auth';
@@ -26,7 +24,6 @@ export default function InstagramSearchScreen() {
   const [input, setInput] = useState('');
   const [activeChip, setActiveChip] = useState('For you');
   
-  // States for Live Database Search & Feed
   const [filteredAccounts, setFilteredAccounts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [posts, setPosts] = useState([]); 
@@ -35,7 +32,6 @@ export default function InstagramSearchScreen() {
   const currentUid = getAuth().currentUser?.uid;
   const isSearching = input.trim().length > 0;
 
-  // 1. Fetch explore posts from Firestore on component mount
   useEffect(() => {
     const loadExplorePosts = async () => {
       setPostsLoading(true);
@@ -56,7 +52,6 @@ export default function InstagramSearchScreen() {
     loadExplorePosts();
   }, []);
 
-  // 2. Trigger live user search when input updates
 useEffect(() => {
   if (!input.trim()) {
     setFilteredAccounts([]);
@@ -84,7 +79,6 @@ useEffect(() => {
 
   return (
     <SafeAreaView style={styles.safe}>
-      {/* Search Bar Container */}
       <View style={styles.searchBar}>
         <View style={styles.searchInputWrap}>
           <Search size={20} />
@@ -117,7 +111,6 @@ useEffect(() => {
       >
         {!isSearching ? (
           <>
-            {/* Category Chips Selection Row */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -145,7 +138,6 @@ useEffect(() => {
               ))}
             </ScrollView>
 
-            {/* Render loading spinner or explore grid based on Firestore state */}
             {postsLoading ? (
               <ActivityIndicator size="large" color="#111827" style={{ marginTop: 40 }} />
             ) : (
@@ -173,13 +165,11 @@ useEffect(() => {
   );
 }
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#fff' },
   scroll: { flex: 1 },
 
-  // Search bar
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -205,7 +195,6 @@ const styles = StyleSheet.create({
   clearIcon: { fontSize: 12, color: '#9CA3AF' },
   cancelText: { fontSize: 14, color: '#6B7280' },
 
-  // Chips
   chips: { paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
   chip: {
     backgroundColor: '#F3F4F6',
@@ -219,7 +208,6 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 13, color: '#6B7280' },
   chipTextActive: { color: '#fff' },
 
-  // Account search section styling
   sectionLabel: {
     fontSize: 15,
     fontWeight: '600',

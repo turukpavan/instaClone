@@ -19,6 +19,7 @@ export default function ProfileScreenHeader({
   userData,
   myStory,
   isCurrentUser,
+  openDrawer
 }) {
   const currentUserId = getAuth().currentUser?.uid;
   
@@ -83,10 +84,17 @@ export default function ProfileScreenHeader({
         </TouchableOpacity>
         <Text style={styles.username}>@ {userData?.username}</Text>
 
-        <TouchableOpacity>
-          {/* Safe conditional check instead of empty string '' */}
-          {isCurrentUser && <Menu size={30} />}
-        </TouchableOpacity>
+        {isCurrentUser ? (
+          <TouchableOpacity
+            onPress={openDrawer}
+            hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
+            activeOpacity={0.5}
+          >
+            <Menu size={30} />
+          </TouchableOpacity>
+        ) : (
+          <View style={{ width: 30 }} />
+        )}
       </View>
 
       {/* Profile Section */}

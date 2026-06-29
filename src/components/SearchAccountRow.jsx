@@ -9,10 +9,14 @@ import {
 import Avatar from './Avatar';
 import { toggleFollowUser } from '../services/userService';
 import { useNavigation } from '@react-navigation/native';
+import { getAuth } from '@react-native-firebase/auth';
 
 export default function SearchAccountRow({ item }) {
   const navigation = useNavigation();
-  const [follow, setFollow] = useState(false);
+  const currentUserId = getAuth().currentUser.uid
+    const isInitiallyFollowing = item?.followers?.includes(currentUserId) || false;
+
+ const [follow, setFollow] = useState(isInitiallyFollowing);
   const [loading, setLoading] = useState(false);
   const handleFollow = async () => {
     setLoading(true); // 2. Start spinner
@@ -31,7 +35,7 @@ export default function SearchAccountRow({ item }) {
         uid : item.uid
       })}
     >
-      <Avatar initials={item.initial} color={item.color} size={46} />
+      <Avatar uri={item.profilePicture} initials={item.initial} color={item.color} size={46} />
       <View style={styles.rowInfo}>
         <Text style={styles.rowName}>{item.username}</Text>
         <Text style={styles.rowMeta}>
@@ -48,7 +52,7 @@ export default function SearchAccountRow({ item }) {
           <ActivityIndicator size="small" color="#000" />
         ) : (
           <Text style={styles.followBtnText}>
-            {!follow ? 'Follow' : 'Unfollow'}
+            {follow ? 'Unfollow' : 'Follow'}
           </Text>
         )}
       </TouchableOpacity>

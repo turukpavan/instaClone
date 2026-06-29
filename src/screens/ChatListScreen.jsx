@@ -31,11 +31,9 @@ const ChatListScreen = ({ navigation }) => {
   const auth = getAuth(getApp());
   const myUid = auth.currentUser?.uid;
 
-  // ── 1. Real-time chat list ─────────────────────────────────
   useEffect(() => {
     if (!myUid) return;
 
-    // Passing success and error callbacks to the subscription
     const unsubscribe = subscribeToEnrichedChats(
       myUid, 
       (chatss) => {
@@ -83,7 +81,6 @@ const ChatListScreen = ({ navigation }) => {
 
   const isSearching = search.trim().length > 0;
 
-  // ── Navigate to ChatRoom ───────────────────────────────────
   const goToChat = user => {
     const targetUid = user.userId || user.uid || user.docId;
 
@@ -108,7 +105,6 @@ const ChatListScreen = ({ navigation }) => {
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="dark-content" backgroundColor="#fff" />
 
-      {/* ── Header ── */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Text style={styles.backIcon}>‹</Text>
@@ -119,7 +115,6 @@ const ChatListScreen = ({ navigation }) => {
        
       </View>
 
-      {/* ── Search Bar ── */}
       <View style={styles.searchWrapper}>
         <Search size={25} />
         <TextInput
@@ -138,14 +133,12 @@ const ChatListScreen = ({ navigation }) => {
         )}
       </View>
 
-      {/* ── Content ── */}
       {isSearching ? (
         <>
           <Text style={styles.sectionTitle}>People</Text>
           {searching ? (
             <ActivityIndicator style={{ marginTop: 30 }} color="#0095F6" />
           ) : (
-            // shows after search # searchlist
             <FlatList
               data={searchResults}
               keyExtractor={item => item.uid || item.docId}

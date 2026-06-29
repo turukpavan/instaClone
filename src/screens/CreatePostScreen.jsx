@@ -17,12 +17,11 @@ import { createPost } from '../services/postService';
 import firestore from '@react-native-firebase/firestore';
 import { getAuth } from '@react-native-firebase/auth';
 
-// Shared UI Elements
-import Icon from '../components/Icon';
 import HashtagPill from '../components/HashtagPill';
 import CreatePostHeader from '../components/CreatePostHeader';
 import ImageMediaPicker from '../components/ImageMediaPicker';
 import useImagePicker from '../hooks/useImagePicker'
+import { ChevronRight, Hash, MapPin } from 'lucide-react-native';
 export default function CreatePostScreen({ navigation }) {
   const [imageUri, setImageUri] = useState(null);
   const [caption, setCaption] = useState('');
@@ -30,14 +29,11 @@ export default function CreatePostScreen({ navigation }) {
   const [uploading, setUploading] = useState(false);
   const progressAnim = useRef(new Animated.Value(0)).current;
 
-  // ── Derived Data Processing ────────────────────────────────────────────────
   const hashtags = caption.match(/#\w+/g)?.map(h => h.slice(1)) ?? [];
   const canPost = !!imageUri && caption.trim().length > 0 && !uploading;
 
-  // ── Image Utilities ────────────────────────────────────────────────────────
  const { showPickerOptions } = useImagePicker(setImageUri);
 
-  // ── Form Submission Execution ──────────────────────────────────────────────
   const handleShare = async () => {
     if (!canPost) return;
     try {
@@ -146,7 +142,7 @@ export default function CreatePostScreen({ navigation }) {
         <View style={styles.divider} />
 
         <View style={styles.metaRow}>
-          <Icon name="location" size={18} color="#3897F0" />
+          <MapPin />
           <TextInput
             style={styles.metaInput}
             placeholder="Add location"
@@ -156,15 +152,15 @@ export default function CreatePostScreen({ navigation }) {
             editable={!uploading}
             returnKeyType="done"
           />
-          <Icon name="chevron" size={20} color="#C7C7CC" />
+          <ChevronRight />
         </View>
 
         <View style={styles.divider} />
 
         <TouchableOpacity style={styles.metaRow} disabled={uploading}>
-          <Icon name="tag" size={18} color="#3897F0" />
+          <Hash />
           <Text style={styles.metaLabel}>Tag people</Text>
-          <Icon name="chevron" size={20} color="#C7C7CC" />
+          <ChevronRight />
         </TouchableOpacity>
 
         <View style={styles.divider} />

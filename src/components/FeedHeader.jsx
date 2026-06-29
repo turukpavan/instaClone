@@ -1,4 +1,3 @@
-// src/components/FeedHeader.jsx
 import React from 'react';
 import {
   View,

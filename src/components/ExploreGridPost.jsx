@@ -12,7 +12,6 @@ const { width } = Dimensions.get('window');
 const TILE_SIZE = (width - 4) / 3;
 
 export default function ExploreGridPost({ items = [] }) {
-  // Handle empty posts array scenario
   if (!items || items.length === 0) {
     return (
       <View style={styles.noPostsContainer}>
@@ -21,7 +20,6 @@ export default function ExploreGridPost({ items = [] }) {
     );
   }
 
-  // Chunk image items array into standard rows of 3 columns
   const rows = [];
   for (let i = 0; i < items.length; i += 3) {
     rows.push(items.slice(i, i + 3));

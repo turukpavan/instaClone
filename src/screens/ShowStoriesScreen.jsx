@@ -20,11 +20,12 @@ import {
 } from '@react-native-firebase/firestore';
 
 import { StatusBar as RNStatusBar } from 'react-native';
+
 const db = getFirestore();
 const STATUS_BAR_HEIGHT = RNStatusBar.currentHeight ?? 44;
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
-const STORY_DURATION = 5000; // 5 seconds per story
+const STORY_DURATION = 5000; 
 
 const ShowStoriesScreen = ({ route, navigation }) => {
   const { userId, isOwner } = route.params;
@@ -34,13 +35,11 @@ const ShowStoriesScreen = ({ route, navigation }) => {
   const [paused, setPaused] = useState(false);
   const [user, setUser] = useState(null);
 
-  // One Animated.Value per story for the progress bars
   const progressAnims = useRef([]);
   const timerRef = useRef(null);
   const startTimeRef = useRef(null);
   const elapsedRef = useRef(0);
 
-  // ─── Fetch user info ───────────────────────────────────────────────────
   useEffect(() => {
     const fetchUser = async () => {
       try {
@@ -53,7 +52,6 @@ const ShowStoriesScreen = ({ route, navigation }) => {
     fetchUser();
   }, [userId]);
 
-  // ─── Fetch stories ─────────────────────────────────────────────────────
   useEffect(() => {
     const fetchStories = async () => {
       const q = query(
@@ -65,13 +63,11 @@ const ShowStoriesScreen = ({ route, navigation }) => {
       const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setStories(data);
 
-      // Create one Animated.Value (0→1) per story
       progressAnims.current = data.map(() => new Animated.Value(0));
     };
     fetchStories();
   }, [userId]);
 
-  // ─── Progress animation logic ──────────────────────────────────────────
   const startProgress = useCallback(
     (index, fromValue = 0) => {
       if (!progressAnims.current[index]) return;
@@ -93,9 +89,8 @@ const ShowStoriesScreen = ({ route, navigation }) => {
           goNext(index);
         }
       });
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [stories.length],
+// eslint-disable-next-line react-hooks/exhaustive-deps
+    },[stories.length],
   );
 
   const stopProgress = useCallback(() => {
@@ -105,11 +100,9 @@ const ShowStoriesScreen = ({ route, navigation }) => {
     }
   }, []);
 
-  // Start animation whenever currentIndex or stories change
   useEffect(() => {
     if (!stories.length) return;
     stopProgress();
-    // Fill all bars before current index, reset current & beyond
     progressAnims.current.forEach((anim, i) => {
       if (i < currentIndex) anim.setValue(1);
       else if (i > currentIndex) anim.setValue(0);
@@ -117,10 +110,10 @@ const ShowStoriesScreen = ({ route, navigation }) => {
     if (!paused) startProgress(currentIndex, 0);
 
     return () => stopProgress();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
+        // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentIndex, stories]);
 
-  // ─── Navigation helpers ────────────────────────────────────────────────
   const goNext = useCallback(
     index => {
       const next = (index ?? currentIndex) + 1;
@@ -142,11 +135,9 @@ const ShowStoriesScreen = ({ route, navigation }) => {
     }
   }, [currentIndex, navigation]);
 
-  // ─── Tap zones ─────────────────────────────────────────────────────────
   const handleLeftTap = () => goPrev();
   const handleRightTap = () => goNext(currentIndex);
 
-  // ─── Long press to pause ───────────────────────────────────────────────
   const handleLongPress = () => {
     stopProgress();
     setPaused(true);
@@ -160,6 +151,15 @@ const ShowStoriesScreen = ({ route, navigation }) => {
     }
   };
 
+  const getProgressWidth = index => {
+    const anim = progressAnims.current[index];
+    if (!anim) return '0%';
+    return anim.interpolate({
+      inputRange: [0, 1],
+      outputRange: ['0%', '100%'],
+    });
+  };
+
   if (!stories.length) return null;
 
   const currentStory = stories[currentIndex];
@@ -170,16 +170,13 @@ const ShowStoriesScreen = ({ route, navigation }) => {
   return (
     <View style={styles.container}>
       <StatusBar translucent backgroundColor="white" barStyle="dark-content" />
-      {/* ── Story image ── */}
       <Image
         source={{ uri: currentStory.imageUrl }}
         style={styles.storyImage}
       />
 
-      {/* ── Dark gradient overlay (top) ── */}
       <View style={styles.topGradient} />
 
-      {/* ── Progress bars ── */}
       <View style={styles.progressContainer}>
         {stories.map((_, i) => (
           <View key={i} style={styles.progressTrack}>
@@ -187,15 +184,7 @@ const ShowStoriesScreen = ({ route, navigation }) => {
               style={[
                 styles.progressFill,
                 {
-                  width:
-                    i < currentIndex
-                      ? '100%'
-                      : i === currentIndex
-                      ? progressAnims.current[i]?.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: ['0%', '100%'],
-                        })
-                      : '0%',
+                  width: getProgressWidth(i, currentIndex),
                 },
               ]}
             />
@@ -203,7 +192,6 @@ const ShowStoriesScreen = ({ route, navigation }) => {
         ))}
       </View>
 
-      {/* ── Header: avatar + username + time ── */}
       <View style={styles.header}>
         <View style={styles.userRow}>
           {user?.profilePicture ? (
@@ -220,7 +208,6 @@ const ShowStoriesScreen = ({ route, navigation }) => {
           {!!timeAgo && <Text style={styles.timeAgo}>{timeAgo}</Text>}
         </View>
 
-        {/* Close button */}
         <TouchableOpacity
           onPress={() => navigation.goBack()}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -229,7 +216,6 @@ const ShowStoriesScreen = ({ route, navigation }) => {
         </TouchableOpacity>
       </View>
 
-      {/* ── Tap zones ── */}
       <View style={styles.tapZones} pointerEvents="box-none">
         <TouchableOpacity
           style={styles.leftZone}
@@ -250,7 +236,6 @@ const ShowStoriesScreen = ({ route, navigation }) => {
   );
 };
 
-// ─── tiny helper ──────────────────────────────────────────────────────────────
 function formatTimeAgo(date) {
   const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
   if (seconds < 60) return `${seconds}s ago`;
@@ -273,8 +258,6 @@ const styles = StyleSheet.create({
     resizeMode: 'cover',
     position: 'absolute',
   },
-
-  // dark scrim so bars & header are readable
   topGradient: {
     position: 'absolute',
     top: 0,
@@ -283,8 +266,6 @@ const styles = StyleSheet.create({
     height: 120,
     backgroundColor: 'rgba(0,0,0,0.35)',
   },
-
-  // ── Progress bars
   progressContainer: {
     flexDirection: 'row',
     paddingHorizontal: 8,
@@ -303,8 +284,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     borderRadius: 2,
   },
-
-  // ── Header
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -348,8 +327,6 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '300',
   },
-
-  // ── Tap zones (full screen, split left / right)
   tapZones: {
     position: 'absolute',
     top: 0,

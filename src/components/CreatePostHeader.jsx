@@ -1,3 +1,4 @@
+import { X } from 'lucide-react-native';
 import React from 'react';
 import {
   View,
@@ -6,7 +7,6 @@ import {
   StyleSheet,
   Platform,
 } from 'react-native';
-import Icon from './Icon';
 
 const CreatePostHeader = ({ onBack, onShare, canPost, uploading }) => {
   return (
@@ -16,7 +16,7 @@ const CreatePostHeader = ({ onBack, onShare, canPost, uploading }) => {
         hitSlop={{ top: 10, left: 10, bottom: 10, right: 10 }}
         disabled={uploading}
       >
-        <Icon name="close" size={20} color="#000" />
+        <X color="#000" />
       </TouchableOpacity>
 
       <Text style={styles.headerTitle}>New post</Text>

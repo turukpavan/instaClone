@@ -4,7 +4,6 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import Avatar from './Avatar'
 
 const ChatItem = ({ item, goToChat }) => {
-  console.log("======",item);
   
   return (
     <TouchableOpacity

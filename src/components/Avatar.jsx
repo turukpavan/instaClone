@@ -3,14 +3,12 @@ import { View, Text, Image, StyleSheet } from 'react-native';
 
 export default function Avatar({ uri, initials, color = '#E0E0E0', size = 46 }) {
   
-  // Calculate dynamic dimensions based on size prop
   const dynamicDimensions = {
     width: size,
     height: size,
     borderRadius: size / 2,
   };
 
-  // ─── Render Profile Image ───
   if (uri) {
     return (
       <Image
@@ -21,7 +19,6 @@ export default function Avatar({ uri, initials, color = '#E0E0E0', size = 46 }) 
     );
   }
 
-  // ─── Render Fallback Initials ───
   return (
     <View
       style={[
@@ -38,7 +35,6 @@ export default function Avatar({ uri, initials, color = '#E0E0E0', size = 46 }) 
   );
 }
 
-// ─── Optimized Stylesheet ──────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
   avatarBase: {
