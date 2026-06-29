@@ -3,6 +3,7 @@ import LoginScreen from '../screens/LoginScreen';
 import SignupScreen from '../screens/SignupScreen';
 import React, { useState, useEffect } from 'react';
 import ProfileScreen from '../screens/ProfileScreen';
+import SettingsScreen from '../screens/SettingsScreen';
 import ChatRoomScreen from '../screens/ChatRoomScreen';
 import CreatePostScreen from '../screens/CreatePostScreen';
 import ShowStoriesScreen from '../screens/ShowStoriesScreen';
@@ -37,6 +38,9 @@ const AppNavigation = () => {
             <Stack.Screen name="CreatePost" component={CreatePostScreen} />
             <Stack.Screen name="ShowStories" component={ShowStoriesScreen} />
             <Stack.Screen name="UserProfileScreen" component={ProfileScreen} />
+            <Stack.Screen name="settingsScreen" component={SettingsScreen} />
+
+            
           </>
         ) : (
           <>

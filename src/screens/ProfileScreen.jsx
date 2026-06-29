@@ -89,7 +89,6 @@ useEffect(() => {
             userData={userData} 
             myStory={myStory} 
             isCurrentUser={isCurrentUser} 
-            openDrawer={()=>navigation.openDrawer()}
           />
         }
         renderItem={({ item }) => (

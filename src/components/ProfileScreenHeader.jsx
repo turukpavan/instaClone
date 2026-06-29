@@ -14,12 +14,10 @@ import useImagePicker from '../hooks/useImagePicker';
 import { createStory } from '../services/storiesService';
 import Toast from 'react-native-toast-message';
 import { toggleFollowUser } from '../services/userService';
-
 export default function ProfileScreenHeader({
   userData,
   myStory,
   isCurrentUser,
-  openDrawer
 }) {
   const currentUserId = getAuth().currentUser?.uid;
   
@@ -86,9 +84,9 @@ export default function ProfileScreenHeader({
 
         {isCurrentUser ? (
           <TouchableOpacity
-            onPress={openDrawer}
             hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
             activeOpacity={0.5}
+            onPress={()=>navigation.navigate('settingsScreen')}
           >
             <Menu size={30} />
           </TouchableOpacity>

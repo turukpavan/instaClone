@@ -1,5 +1,5 @@
 import { KJUR } from 'jsrsasign';
-import serviceAccount from '../assets/serviceAccount.json.json';
+import serviceAccount from '../assets/serviceAccount.json';
 
 const PROJECT_ID = serviceAccount.project_id;
 const CLIENT_EMAIL = serviceAccount.client_email;
