@@ -1,5 +1,4 @@
-// src/components/PostItem.jsx
-import React from 'react';
+import React, { memo } from 'react';
 import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
 import Avatar from './Avatar';
 import { MessageCircle,Heart,Send, Bookmark } from 'lucide-react-native';
@@ -65,7 +64,7 @@ const PostItem = ({ item }) => {
   </View>
 )};
 
-export default PostItem;
+export default memo(PostItem);
 
 const styles = StyleSheet.create({
   postContainer: { marginBottom: 8, backgroundColor: '#fff' },

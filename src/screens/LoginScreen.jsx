@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -9,70 +9,58 @@ import {
   Platform,
   ScrollView,
   ActivityIndicator,
-} from 'react-native'
-import { setupFcm } from '../services/notificationService'
-import Toast from 'react-native-toast-message' // Import Toast utility
-import { getAuth, signInWithEmailAndPassword } from '@react-native-firebase/auth'
+  StatusBar,
+} from 'react-native';
+import Toast from 'react-native-toast-message';
+import { loginUser, getAuthErrorMessage } from '../services/authService';
 
 const LoginScreen = ({ navigation }) => {
-  const [email, setEmail]       = useState('')
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [loading, setLoading]   = useState(false)
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const handleLogin = async () => {
-    if (!email || !password) {
+    if (!email.trim() || !password) {
       Toast.show({
         type: 'error',
         text1: 'Validation Error',
         text2: 'Please fill in all fields',
       });
-      return
+      return;
     }
 
     try {
-      const authInstance = getAuth()
-      setLoading(true)
-      const userCredential = await signInWithEmailAndPassword(
-        authInstance,
-        email.trim(),
-        password
-      )
+      setLoading(true);
+      await loginUser(email, password);
 
-      // ✅ Save FCM token after successful login
-      await setupFcm(userCredential.user.uid)
-      
       Toast.show({
         type: 'success',
         text1: 'Welcome Back',
         text2: 'Logged in successfully!',
       });
 
-      navigation.replace('Main')
     } catch (error) {
-      const messages = {
-        'auth/user-not-found':    'No account found with this email.',
-        'auth/wrong-password':    'Incorrect password.',
-        'auth/invalid-email':     'Please enter a valid email.',
-        'auth/too-many-requests': 'Too many attempts. Try again later.',
-      }
       Toast.show({
         type: 'error',
         text1: 'Login Failed',
-        text2: messages[error.code] || error.message,
+        text2: getAuthErrorMessage(error?.code),
       });
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
     <KeyboardAvoidingView
       style={styles.root}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      // ✅ FIX 2: Optimized keyboard adjustments for scrolling containers
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView 
-        contentContainerStyle={styles.container} 
+      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+
+      <ScrollView
+        contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -87,6 +75,11 @@ const LoginScreen = ({ navigation }) => {
             onChangeText={setEmail}
             keyboardType="email-address"
             autoCapitalize="none"
+            // ✅ FIX 3: Clean input handling sanitization properties
+            autoCorrect={false}
+            textContentType="emailAddress"
+            autoComplete="email"
+            editable={!loading}
           />
         </View>
 
@@ -98,13 +91,21 @@ const LoginScreen = ({ navigation }) => {
             value={password}
             onChangeText={setPassword}
             secureTextEntry={!showPassword}
+            autoCapitalize="none"
+            autoCorrect={false}
+            textContentType="password"
+            autoComplete="password"
+            editable={!loading}
           />
-          <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+          <TouchableOpacity
+            onPress={() => setShowPassword(!showPassword)}
+            activeOpacity={0.7}
+          >
             <Text style={styles.showBtn}>{showPassword ? 'Hide' : 'Show'}</Text>
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity style={styles.forgotContainer}>
+        <TouchableOpacity style={styles.forgotContainer} activeOpacity={0.7}>
           <Text style={styles.forgotText}>Forgot password?</Text>
         </TouchableOpacity>
 
@@ -112,6 +113,7 @@ const LoginScreen = ({ navigation }) => {
           style={[styles.loginBtn, loading && styles.loginBtnDisabled]}
           onPress={handleLogin}
           disabled={loading}
+          activeOpacity={0.8}
         >
           {loading ? (
             <ActivityIndicator color="#fff" />
@@ -122,25 +124,27 @@ const LoginScreen = ({ navigation }) => {
 
         <View style={styles.signupRow}>
           <Text style={styles.signupGray}>Don't have an account? </Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Signup')}>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Signup')}
+            activeOpacity={0.7}
+          >
             <Text style={styles.signupLink}>Sign up.</Text>
           </TouchableOpacity>
         </View>
-
       </ScrollView>
     </KeyboardAvoidingView>
-  )
-}
+  );
+};
 
-export default LoginScreen
+export default LoginScreen;
 
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+    backgroundColor: '#fff',
   },
   container: {
     flexGrow: 1,
-    backgroundColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 32,
@@ -151,6 +155,7 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     marginBottom: 36,
     letterSpacing: 1,
+    color: '#000',
   },
   inputWrapper: {
     flexDirection: 'row',
@@ -169,15 +174,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#262626',
     height: '100%',
+    paddingVertical: 0, // Fixes vertical alignment variations across platforms
   },
   showBtn: {
     fontSize: 13,
     fontWeight: '600',
     color: '#262626',
+    paddingHorizontal: 4,
   },
   forgotContainer: {
     alignSelf: 'flex-end',
-    marginBottom: 20,
+    marginBottom: 24,
   },
   forgotText: {
     fontSize: 13,
@@ -190,10 +197,12 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: 6,
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 24,
+    height: 48,
+    justifyContent: 'center',
   },
   loginBtnDisabled: {
-    opacity: 0.7,
+    backgroundColor: '#A8D4FB', // Matches platform-native styling over raw opacity flags
   },
   loginBtnText: {
     color: '#fff',
@@ -202,11 +211,12 @@ const styles = StyleSheet.create({
   },
   signupRow: {
     flexDirection: 'row',
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: '#DBDBDB',
-    paddingTop: 16,
+    paddingTop: 20,
     width: '100%',
     justifyContent: 'center',
+    marginTop: 'auto', // Sticks this section flawlessly to bottom if screen space permits
   },
   signupGray: {
     color: '#8E8E8E',
@@ -217,4 +227,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 14,
   },
-})
+});

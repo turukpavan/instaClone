@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react'
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   StyleSheet,
   FlatList,
@@ -6,95 +6,74 @@ import {
   StatusBar,
   KeyboardAvoidingView,
   Platform,
-} from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import { getAuth } from '@react-native-firebase/auth'
-import firestore from '@react-native-firebase/firestore' // IMPORT FIRESTORE
-import Toast from 'react-native-toast-message'
-import { getChatId, sendMessage, listenToMessages } from '../firebase/chat'
-import {sendChatNotification} from '../services/notificationSender'
-import ChatRoomHeader from '../components/ChatRoomHeader'
-import ChatRoomMessageBubble from '../components/ChatRoomMessageBubble'
-import ChatRoomessageInputBar from '../components/ChatRoomessageInputBar'
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { getAuth } from '@react-native-firebase/auth';
+import Toast from 'react-native-toast-message';
+import { getChatId, listenToMessages, sendChatMessageWithNotification } from '../firebase/chat';
+import ChatRoomHeader from '../components/ChatRoomHeader';
+import ChatRoomMessageBubble from '../components/ChatRoomMessageBubble';
+import ChatRoomessageInputBar from '../components/ChatRoomessageInputBar';
 
 const ChatRoomScreen = ({ route, navigation }) => {
-  const { username, avatar, isOnline, userId } = route.params || {}
-  const authInstance = getAuth()
-  const myUid = authInstance.currentUser?.uid
-  const myDisplayName = authInstance.currentUser?.displayName || 'Someone'
+  const { username, avatar, isOnline, userId } = route.params || {};
+  const authInstance = getAuth();
+  const myUid = authInstance.currentUser?.uid;
+  const myDisplayName = authInstance.currentUser?.displayName || 'Someone';
 
-  const [messages, setMessages] = useState([])
-  const flatRef = useRef(null)
+  const [messages, setMessages] = useState([]);
+  const flatRef = useRef(null);
 
-  const chatId = myUid && userId ? getChatId(myUid, userId) : null
+  const chatId = myUid && userId ? getChatId(myUid, userId) : null;
 
+  // Real-time listener channel hook
   useEffect(() => {
-    if (!chatId) return
+    if (!chatId) return;
 
     const unsubscribe = listenToMessages(chatId, (msgs) => {
-      setMessages(msgs)
-
-      setTimeout(() => {
-        flatRef.current?.scrollToEnd({ animated: true })
-      }, 100)
-    })
+      setMessages(msgs);
+    });
 
     return unsubscribe;
-  }, [chatId])
+  }, [chatId]);
 
+  // Clean callback linked with the memoized child bar
   const handleSend = useCallback(async (textMessage) => {
-    if (!textMessage.trim()) return
-
     try {
-      // 1. Send the database message document
-      await sendMessage(chatId, myUid, textMessage, [myUid, userId])
-
-      // 2. Fetch target user's snapshot from Firestore to get their token
-      const receiverSnapshot = await firestore()
-        .collection('users')
-        .doc(userId)
-        .get()
-
-      if (receiverSnapshot.exists) {
-        const receiverData = receiverSnapshot.data()
-        const receiverFcmToken = receiverData?.fcmToken
-
-        // 3. Dispatch payload if an active token endpoint address exists
-        if (receiverFcmToken) {
-          await sendChatNotification({
-            receiverFcmToken: receiverFcmToken,
-            senderName: myDisplayName,
-            messageText: textMessage,
-            chatId: chatId,
-            senderId: myUid,
-          })
-        }
-      }
+      await sendChatMessageWithNotification({
+        chatId,
+        senderId: myUid,
+        senderName: myDisplayName,
+        receiverId: userId,
+        textMessage,
+        participantIds: [myUid, userId]
+      });
     } catch (error) {
-      console.error(error)
+      console.error(error);
       Toast.show({
         type: 'error',
         text1: 'Message Failed',
         text2: 'Could not deliver message. Please retry.',
-      })
+      });
     }
-  }, [chatId, myUid, userId, myDisplayName])
+  }, [chatId, myUid, userId, myDisplayName]);
 
   const handleBack = useCallback(() => {
-    navigation.goBack()
-  }, [navigation])
+    navigation.goBack();
+  }, [navigation]);
+
+  // ✅ FIX 1: Extracted stable item renderer callback 
+  // This locks down the function reference and enables optimal cell recycling!
+  const renderMessageBubble = useCallback(({ item }) => (
+    <ChatRoomMessageBubble item={item} myUid={myUid} />
+  ), [myUid]); // Only recreates if the logged-in user context itself alters
 
   if (!myUid || !userId) {
-    Toast.show({
-      type: 'error',
-      text1: 'Chat Error',
-      text2: 'Missing user configuration parameters.',
-    })
     return (
       <SafeAreaView style={styles.safe}>
         <Text style={styles.errorText}>Unable to open chat</Text>
       </SafeAreaView>
-    )
+    );
   }
 
   return (
@@ -116,35 +95,29 @@ const ChatRoomScreen = ({ route, navigation }) => {
         <FlatList
           ref={flatRef}
           data={messages}
-          keyExtractor={(item) => item.id || Math.random().toString()}
-          renderItem={({ item }) => <ChatRoomMessageBubble item={item} myUid={myUid} />}
+          keyExtractor={(item) => item.id}
+          renderItem={renderMessageBubble} // ✅ FIX 2: Swapped out inline arrow generation
           contentContainerStyle={styles.messagesList}
           showsVerticalScrollIndicator={false}
           onContentSizeChange={() => flatRef.current?.scrollToEnd({ animated: true })}
+          
+          // Production FlatList fine-tuning parameters to save client memory
+          initialNumToRender={15}
+          maxToRenderPerBatch={10}
+          windowSize={5}
         />
 
         <ChatRoomessageInputBar onSend={handleSend} />
       </KeyboardAvoidingView>
     </SafeAreaView>
-  )
-}
+  );
+};
 
-export default ChatRoomScreen
+export default ChatRoomScreen;
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-  keyboardContainer: {
-    flex: 1,
-  },
-  messagesList: {
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    flexGrow: 1,
-  },
-  errorText: {
-    padding: 20,
-  },
-})
+  safe: { flex: 1, backgroundColor: '#fff' },
+  keyboardContainer: { flex: 1 },
+  messagesList: { paddingHorizontal: 14, paddingVertical: 12, flexGrow: 1 },
+  errorText: { padding: 20, fontSize: 15, color: '#EF4444', textAlign: 'center' },
+});

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react'; // 1. Import memo
 import {
   View,
   Text,
@@ -6,53 +6,72 @@ import {
   Image,
   StyleSheet,
   Dimensions,
+  FlatList,
 } from 'react-native';
 
 const { width } = Dimensions.get('window');
 const TILE_SIZE = (width - 4) / 3;
 
-export default function ExploreGridPost({ items = [] }) {
-  if (!items || items.length === 0) {
-    return (
-      <View style={styles.noPostsContainer}>
-        <Text style={styles.noPostsText}>No post available</Text>
-      </View>
-    );
-  }
+// 2. Extract into a highly optimized, isolated memo child
+const GridTileItem = memo(({ item }) => {
+  return (
+    <TouchableOpacity
+      activeOpacity={0.8}
+      style={styles.gridTile}
+      onPress={() => /* Add navigation or preview action callback if needed */ null}
+    >
+      <Image
+        source={{ uri: item.imageUrl }}
+        style={styles.tileImage}
+        resizeMode="cover"
+      />
+    </TouchableOpacity>
+  );
+});
 
-  const rows = [];
-  for (let i = 0; i < items.length; i += 3) {
-    rows.push(items.slice(i, i + 3));
-  }
+// Isolated List Empty View
+const EmptyComponent = memo(() => (
+  <View style={styles.noPostsContainer}>
+    <Text style={styles.noPostsText}>No post available</Text>
+  </View>
+));
+
+export default function ExploreGridPost({ items = [] }) {
+  
+  // 3. Keep renderItem clean and lightweight using the memoized component
+  const renderGridItem = ({ item }) => <GridTileItem item={item} />;
 
   return (
-    <View style={styles.gridContainer}>
-      {rows.map((row, rowIndex) => (
-        <View style={styles.gridRow} key={rowIndex}>
-          {row.map(item => (
-            <TouchableOpacity
-              key={item.id}
-              activeOpacity={0.8}
-              style={styles.gridTile}
-            >
-              <Image
-                source={{ uri: item.imageUrl }}
-                style={styles.tileImage}
-                resizeMode="cover"
-              />
-            </TouchableOpacity>
-          ))}
-        </View>
-      ))}
-    </View>
+    <FlatList
+      data={items}
+      renderItem={renderGridItem}
+      keyExtractor={item => item.id.toString()}
+      numColumns={3}
+      columnWrapperStyle={styles.columnWrapper}
+      ListEmptyComponent={EmptyComponent}
+      showsVerticalScrollIndicator={false}
+      removeClippedSubviews={true} 
+      initialNumToRender={12} // Optimization: Don't overload the bridge on initialization
+      maxToRenderPerBatch={12} // Optimization: Controls layout increments incrementally
+      windowSize={5} // Optimization: Keeps memory footprint small
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  gridContainer: { paddingHorizontal: 0 },
-  gridRow: { flexDirection: 'row', gap: 2, marginBottom: 2 },
-  gridTile: { width: TILE_SIZE, height: TILE_SIZE, backgroundColor: '#F3F4F6' },
-  tileImage: { width: '100%', height: '100%' },
+  columnWrapper: {
+    gap: 2, 
+    marginBottom: 2, 
+  },
+  gridTile: {
+    width: TILE_SIZE,
+    height: TILE_SIZE,
+    backgroundColor: '#F3F4F6',
+  },
+  tileImage: {
+    width: '100%',
+    height: '100%',
+  },
   noPostsContainer: {
     paddingVertical: 80,
     alignItems: 'center',

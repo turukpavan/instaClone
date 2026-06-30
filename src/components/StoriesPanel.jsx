@@ -1,6 +1,6 @@
 // src/components/StoriesPanel.jsx
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, memo, useCallback } from 'react'; 
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
+  Alert, // 🌟 Imported Alert to present source selections
 } from 'react-native';
 
 import Toast from 'react-native-toast-message';
@@ -20,10 +21,11 @@ import { createStory, fetchStories } from '../services/storiesService';
 
 const auth = getAuth();
 
-const StoryItem = ({ item, onAddStory, onOpenStory, uploading }) => {
+const StoryItem = memo(({ item, onAddStory, onOpenStory, uploading }) => {
   return (
     <TouchableOpacity
       style={styles.storyItem}
+      activeOpacity={0.8}
       onPress={() => {
         if (item.isYou && !item.hasStory) {
           onAddStory();
@@ -32,12 +34,7 @@ const StoryItem = ({ item, onAddStory, onOpenStory, uploading }) => {
         }
       }}
     >
-      <View
-        style={[
-          styles.storyRing,
-          item.isYou && !item.hasStory && styles.storyRingYou,
-        ]}
-      >
+      <View style={[styles.storyRing, item.isYou && !item.hasStory && styles.storyRingYou]}>
         <Avatar
           uri={item.imageUrl || item.profilePicture}
           initials={item.initial}
@@ -45,17 +42,13 @@ const StoryItem = ({ item, onAddStory, onOpenStory, uploading }) => {
         />
 
         {item.isYou && (
-          <TouchableOpacity
-            style={styles.addBtn}
-            onPress={onAddStory}
-            disabled={uploading}
-          >
+          <View style={styles.addBtn}>
             {uploading ? (
               <ActivityIndicator size="small" color="#fff" />
             ) : (
               <Plus size={15} color="#fff" />
             )}
-          </TouchableOpacity>
+          </View>
         )}
       </View>
 
@@ -64,16 +57,29 @@ const StoryItem = ({ item, onAddStory, onOpenStory, uploading }) => {
       </Text>
     </TouchableOpacity>
   );
-};
+});
 
 const StoriesPanel = ({ navigation }) => {
   const [stories, setStories] = useState([]);
   const [imageUri, setImageUri] = useState(null);
   const [uploading, setUploading] = useState(false);
 
-  const { showPickerOptions } = useImagePicker(setImageUri);
+  // 🌟 Destructure the real function names exposed by your hook layer
+  const { pickFromGallery, pickFromCamera } = useImagePicker(setImageUri);
 
-  // Load stories
+  // 🌟 Added native options dialogue routing picker setup
+  const showPickerOptions = useCallback(() => {
+    Alert.alert(
+      'Select Option',
+      'Choose where to upload your story image',
+      [
+        { text: 'Camera', onPress: pickFromCamera },
+        { text: 'Gallery', onPress: pickFromGallery },
+        { text: 'Cancel', style: 'cancel' },
+      ]
+    );
+  }, [pickFromCamera, pickFromGallery]);
+
   const loadStories = async () => {
     try {
       const data = await fetchStories();
@@ -83,32 +89,26 @@ const StoriesPanel = ({ navigation }) => {
     }
   };
 
-  // Initial fetch
   useEffect(() => {
     loadStories();
   }, []);
 
-  // Upload story when image selected
   useEffect(() => {
     if (!imageUri) return;
 
     const uploadStory = async () => {
       setUploading(true);
-
       try {
         await createStory(imageUri);
-
         Toast.show({
           type: 'success',
           text1: 'Story uploaded',
           text2: 'Your story is now live 🚀',
         });
-
         await loadStories();
         setImageUri(null);
       } catch (error) {
         console.log('Upload error:', error);
-
         Toast.show({
           type: 'error',
           text1: 'Upload failed',
@@ -122,6 +122,13 @@ const StoriesPanel = ({ navigation }) => {
     uploadStory();
   }, [imageUri]);
 
+  const handleOpenStory = useCallback((selectedStory) => {
+    navigation.navigate('ShowStories', {
+      userId: selectedStory.userId,
+      isOwner: selectedStory.userId === auth.currentUser?.uid,
+    });
+  }, [navigation]);
+
   return (
     <View style={styles.storiesContainer}>
       <FeedHeader />
@@ -133,16 +140,11 @@ const StoriesPanel = ({ navigation }) => {
       >
         {stories.map(story => (
           <StoryItem
-            key={story.id}
+            key={story.id || story.userId} // Fallback to unique userId if main id missing
             item={story}
             uploading={uploading}
-            onAddStory={showPickerOptions}
-            onOpenStory={selectedStory =>
-              navigation.navigate('ShowStories', {
-                userId: selectedStory.userId,
-                isOwner: selectedStory.userId === auth.currentUser?.uid,
-              })
-            }
+            onAddStory={showPickerOptions} // 🌟 Now passes a stable, working reference pointer
+            onOpenStory={handleOpenStory} 
           />
         ))}
       </ScrollView>
@@ -155,57 +157,12 @@ const StoriesPanel = ({ navigation }) => {
 export default StoriesPanel;
 
 const styles = StyleSheet.create({
-  storiesContainer: {
-    backgroundColor: '#fff',
-  },
-
-  storiesScroll: {
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-  },
-
-  storyItem: {
-    alignItems: 'center',
-    marginHorizontal: 6,
-    width: 70,
-  },
-
-  storyRing: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    padding: 2,
-    borderWidth: 2,
-    borderColor: '#C13584',
-  },
-
-  storyRingYou: {
-    borderColor: '#DBDBDB',
-  },
-
-  addBtn: {
-    position: 'absolute',
-    bottom: 0,
-    right: 0,
-    backgroundColor: '#0095F6',
-    width: 25,
-    height: 25,
-    borderRadius: 12.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: '#fff',
-  },
-
-  storyUsername: {
-    fontSize: 11,
-    color: '#262626',
-    marginTop: 4,
-    textAlign: 'center',
-  },
-
-  storiesDivider: {
-    height: 0.5,
-    backgroundColor: '#DBDBDB',
-  },
+  storiesContainer: { backgroundColor: '#fff' },
+  storiesScroll: { paddingHorizontal: 10, paddingVertical: 10 },
+  storyItem: { alignItems: 'center', marginHorizontal: 6, width: 70 },
+  storyRing: { width: 68, height: 68, borderRadius: 34, padding: 2, borderWidth: 2, borderColor: '#C13584', justifyContent: 'center', alignItems: 'center' },
+  storyRingYou: { borderColor: '#DBDBDB' },
+  addBtn: { position: 'absolute', bottom: 0, right: 0, backgroundColor: '#0095F6', width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#fff' },
+  storyUsername: { fontSize: 11, color: '#262626', marginTop: 4, textAlign: 'center' },
+  storiesDivider: { height: 0.5, backgroundColor: '#DBDBDB' },
 });

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react'; // 1. Import memo
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Avatar from './Avatar';
 
@@ -8,6 +8,7 @@ const SearchResult = ({ item, onPressMessage }) => {
   return (
     <TouchableOpacity
       style={styles.chatItem}
+      activeOpacity={0.7}
       onPress={() => {
         onPressMessage({
           userId: targetUid,
@@ -18,26 +19,27 @@ const SearchResult = ({ item, onPressMessage }) => {
       }}
     >
       <View style={styles.avatarWrap}>
-        <View style={styles.avatarRing}>
-          <Avatar uri={item.profilePicture} initials={item.initial} />
-        </View>
+        {/* Pass an explicit size parameter down to keep avatar layout predictable */}
+        <Avatar uri={item.profilePicture} initials={item.initial} size={50} />
       </View>
 
       <View style={styles.chatInfo}>
         <Text style={styles.chatUsername}>{item.username}</Text>
-        <Text style={styles.lastMessage}>
+        <Text style={styles.lastMessage} numberOfLines={1}>
           {item.fullName || 'Tap to message'}
         </Text>
       </View>
 
-      <TouchableOpacity style={styles.msgBtnWrap}>
-        <Text style={styles.msgBtnText}>Follow</Text>
-      </TouchableOpacity>
+      {/* Changed to a View so the whole row row acts as a single clean click target */}
+      <View style={styles.msgBtnWrap}>
+        <Text style={styles.msgBtnText}>Message</Text>
+      </View>
     </TouchableOpacity>
   );
 };
 
-export default SearchResult;
+// 2. Export with memo validation to freeze layout renders unless search metrics alter
+export default memo(SearchResult);
 
 const styles = StyleSheet.create({
   chatItem: {
@@ -45,28 +47,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 14,
     paddingVertical: 10,
+    backgroundColor: '#fff',
   },
-  avatarWrap: { position: 'relative', marginRight: 12 },
-  avatarRing: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    borderWidth: 2,
-    borderColor: 'transparent',
-    padding: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  avatarWrap: { marginRight: 12 },
   chatInfo: { flex: 1 },
-  chatUsername: { fontSize: 14, color: '#262626', marginBottom: 3 },
+  chatUsername: { fontSize: 14, fontWeight: '600', color: '#262626', marginBottom: 3 },
   lastMessage: { fontSize: 13, color: '#8E8E8E' },
   msgBtnWrap: {
-    backgroundColor: '#EFF6FF',
+    backgroundColor: '#F2F2F2',
     borderRadius: 8,
-    paddingHorizontal: 25,
+    paddingHorizontal: 16,
     paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: '#000',
   },
-  msgBtnText: { color: '#999', fontSize: 13, fontWeight: '600' },
+  msgBtnText: { color: '#000', fontSize: 13, fontWeight: '600' },
 });

@@ -104,14 +104,11 @@ export async function sendChatNotification({
     const result = await response.json();
 
     if (response.ok) {
-      console.log('✅ Notification sent:', result.name);
       return { success: true };
     } else {
-      console.error('❌ FCM error:', result);
       return { success: false, error: result };
     }
   } catch (error) {
-    console.error('❌ Exception sending notification:', error);
     return { success: false, error: error.message };
   }
 }

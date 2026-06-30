@@ -1,57 +1,66 @@
-import messaging from '@react-native-firebase/messaging';
-import firestore from '@react-native-firebase/firestore';
-import { PermissionsAndroid, Platform, Alert } from 'react-native';
+import { 
+  getMessaging, 
+  getToken, 
+  onTokenRefresh, 
+  onMessage, 
+  setBackgroundMessageHandler 
+} from '@react-native-firebase/messaging';
+import { getFirestore, doc, updateDoc } from '@react-native-firebase/firestore';
+import { PermissionsAndroid, Platform } from 'react-native';
 
-export async function setupFcm(userId) {
-  // 1. Request Permissions
+const db = getFirestore();
+const messagingInstance = getMessaging();
+
+/**
+ * Sets up FCM permissions, token syncing, and forwards foreground messages.
+ * @param {string} userId - The authenticated user ID.
+ * @param {function} onMessageReceived - UI Callback function to handle incoming foreground messages.
+ */
+export async function setupFcm(userId, onMessageReceived) {
+  // 1. Request Platform Permissions Safely
   if (Platform.OS === 'ios') {
-    await messaging().requestPermission();
+    await messagingInstance.requestPermission();
   } else if (Platform.OS === 'android' && Platform.Version >= 33) {
     await PermissionsAndroid.request(
       PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
     );
   }
 
-  // 2. Get + Save Token
-  const token = await messaging().getToken();
-  console.log(token);
-  
-  if (token) {
-    await firestore()
-      .collection('users')
-      .doc(userId)
-      .update({ fcmToken: token });
+  try {
+    // 2. Fetch and Sync Device Token
+    const token = await getToken(messagingInstance);
+    if (token) {
+      const userRef = doc(db, 'users', userId);
+      await updateDoc(userRef, { fcmToken: token });
+    }
+
+    // 3. Monitor Live Token Rotations
+    onTokenRefresh(messagingInstance, async (newToken) => {
+      const userRef = doc(db, 'users', userId);
+      await updateDoc(userRef, { fcmToken: newToken });
+    });
+  } catch (error) {
+    throw new Error('Failed to register push notification tokens.');
   }
 
-  // 3. Monitor Token Refresh
-  messaging().onTokenRefresh(async (newToken) => {
-    await firestore()
-      .collection('users')
-      .doc(userId)
-      .update({ fcmToken: newToken });
-  });
-
   // 4. FOREGROUND MESSAGE LISTENER
-  // This triggers when a user is actively inside the app.
-  // Native OS banners don't pop up automatically here, so you show an Alert or custom UI.
-  const unsubscribeForeground = messaging().onMessage(async (remoteMessage) => {
-    console.log('✉️ Foreground Message Received:', remoteMessage);
-    
-    Alert.alert(
-      remoteMessage.notification?.title || 'New Message',
-      remoteMessage.notification?.body || ''
-    );
+  // No UI elements here! We just pass the remoteMessage straight up to our UI callback.
+  const unsubscribeForeground = onMessage(messagingInstance, async (remoteMessage) => {
+    if (onMessageReceived) {
+      onMessageReceived(remoteMessage);
+    }
   });
 
   return unsubscribeForeground;
 }
 
-// 5. BACKGROUND/QUIT STATE HANDLER
-// This must be a top-level function. It runs in its own native thread 
-// when the app is minimized or killed.
+/**
+ * 5. BACKGROUND/QUIT STATE HANDLER
+ */
 export function registerBackgroundMessageHandler() {
-  messaging().setBackgroundMessageHandler(async (remoteMessage) => {
-    console.log('🌙 Background/Quit Message Received:', remoteMessage);
-    // Native OS handles showing the banner if 'notification' payload is present
+  setBackgroundMessageHandler(messagingInstance, async (remoteMessage) => {
+    if (__DEV__) {
+      console.log('🌙 Background/Quit Message processed cleanly:', remoteMessage.messageId);
+    }
   });
 }

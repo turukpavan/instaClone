@@ -1,9 +1,10 @@
+import { MessageCircle } from 'lucide-react-native';
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 
 const EmptyChat = () => (
   <View style={styles.emptyWrap}>
-    <Text style={styles.emptyIcon}>💬</Text>
+    <Text style={styles.emptyIcon}> <MessageCircle /></Text>
     <Text style={styles.emptyTitle}>No messages yet</Text>
     <Text style={styles.emptySubtitle}>
       Search for a user above to start chatting.

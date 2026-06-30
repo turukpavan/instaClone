@@ -1,4 +1,10 @@
-import React, { useEffect, useState, useRef, useCallback } from 'react';
+import React, {
+  useEffect,
+  useState,
+  useRef,
+  useCallback,
+  useMemo,
+} from 'react';
 import {
   View,
   Image,
@@ -9,189 +15,150 @@ import {
   StatusBar,
   Text,
 } from 'react-native';
-
-import {
-  collection,
-  getDocs,
-  getFirestore,
-  query,
-  where,
-  orderBy,
-} from '@react-native-firebase/firestore';
-
 import { StatusBar as RNStatusBar } from 'react-native';
-
-const db = getFirestore();
+import { useStoryData } from '../hooks/useStoryData';
 const STATUS_BAR_HEIGHT = RNStatusBar.currentHeight ?? 44;
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const STORY_DURATION = 5000;
 
-const STORY_DURATION = 5000; 
+const StoryProgressBar = React.memo(({ index, currentIndex, activeAnim }) => {
+  const width = activeAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0%', '100%'],
+  });
+
+  return (
+    <View style={styles.progressTrack}>
+      <Animated.View style={[styles.progressFill, { width }]} />
+    </View>
+  );
+});
 
 const ShowStoriesScreen = ({ route, navigation }) => {
-  const { userId, isOwner } = route.params;
+  const { userId } = route.params;
+  const { stories, user, loading } = useStoryData(userId);
 
-  const [stories, setStories] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [user, setUser] = useState(null);
 
-  const progressAnims = useRef([]);
+  // Keep a stable, unified Animated value tracking progress strictly from 0 to 1
+  const storyProgress = useRef(new Animated.Value(0)).current;
   const timerRef = useRef(null);
-  const startTimeRef = useRef(null);
-  const elapsedRef = useRef(0);
 
+  // Track elapsed percentage precisely using a non-state reference safely
+  const progressRatio = useRef(0);
+
+  const goNext = useCallback(() => {
+    if (currentIndex + 1 >= stories.length) {
+      navigation.goBack();
+    } else {
+      storyProgress.setValue(0);
+      progressRatio.current = 0;
+      setCurrentIndex(prev => prev + 1);
+    }
+  }, [currentIndex, stories.length, navigation, storyProgress]);
+
+  const goPrev = useCallback(() => {
+    if (currentIndex - 1 < 0) {
+      navigation.goBack();
+    } else {
+      storyProgress.setValue(0);
+      progressRatio.current = 0;
+      setCurrentIndex(prev => prev - 1);
+    }
+  }, [currentIndex, navigation, storyProgress]);
+
+  // Clean listener implementation tracking progress changes cleanly without relying on private fields
   useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const doc = await getFirestore().collection('users').doc(userId).get();
-        if (doc.exists) setUser(doc.data());
-      } catch (e) {
-        console.error(e);
-      }
-    };
-    fetchUser();
-  }, [userId]);
+    const listenerId = storyProgress.addListener(({ value }) => {
+      progressRatio.current = value;
+    });
+    return () => storyProgress.removeListener(listenerId);
+  }, [storyProgress]);
 
-  useEffect(() => {
-    const fetchStories = async () => {
-      const q = query(
-        collection(db, 'stories'),
-        where('userId', '==', userId),
-        orderBy('createdAt', 'asc'),
-      );
-      const snapshot = await getDocs(q);
-      const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      setStories(data);
+  const startAnimation = useCallback(
+    (fromValue = 0) => {
+      if (timerRef.current) timerRef.current.stop();
 
-      progressAnims.current = data.map(() => new Animated.Value(0));
-    };
-    fetchStories();
-  }, [userId]);
+      storyProgress.setValue(fromValue);
+      const remainingDuration = STORY_DURATION * (1 - fromValue);
 
-  const startProgress = useCallback(
-    (index, fromValue = 0) => {
-      if (!progressAnims.current[index]) return;
-
-      progressAnims.current[index].setValue(fromValue);
-      startTimeRef.current = Date.now();
-      elapsedRef.current = fromValue * STORY_DURATION;
-
-      const remaining = STORY_DURATION - elapsedRef.current;
-
-      timerRef.current = Animated.timing(progressAnims.current[index], {
+      timerRef.current = Animated.timing(storyProgress, {
         toValue: 1,
-        duration: remaining,
-        useNativeDriver: false,
+        duration: remainingDuration,
+        useNativeDriver: false, // Required for width style properties layout
       });
 
       timerRef.current.start(({ finished }) => {
-        if (finished) {
-          goNext(index);
-        }
+        if (finished) goNext();
       });
-// eslint-disable-next-line react-hooks/exhaustive-deps
-    },[stories.length],
-  );
-
-  const stopProgress = useCallback(() => {
-    if (timerRef.current) {
-      timerRef.current.stop();
-      timerRef.current = null;
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!stories.length) return;
-    stopProgress();
-    progressAnims.current.forEach((anim, i) => {
-      if (i < currentIndex) anim.setValue(1);
-      else if (i > currentIndex) anim.setValue(0);
-    });
-    if (!paused) startProgress(currentIndex, 0);
-
-    return () => stopProgress();
-
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentIndex, stories]);
-
-  const goNext = useCallback(
-    index => {
-      const next = (index ?? currentIndex) + 1;
-      if (next >= stories.length) {
-        navigation.goBack();
-      } else {
-        setCurrentIndex(next);
-      }
     },
-    [currentIndex, stories.length, navigation],
+    [storyProgress, goNext],
   );
 
-  const goPrev = useCallback(() => {
-    const prev = currentIndex - 1;
-    if (prev < 0) {
-      navigation.goBack();
-    } else {
-      setCurrentIndex(prev);
-    }
-  }, [currentIndex, navigation]);
+  // Unified controller orchestrating sync timing blocks safely
+  useEffect(() => {
+    if (loading || !stories.length || paused) return;
 
-  const handleLeftTap = () => goPrev();
-  const handleRightTap = () => goNext(currentIndex);
+    startAnimation(progressRatio.current);
+
+    return () => {
+      if (timerRef.current) timerRef.current.stop();
+    };
+  }, [currentIndex, loading, paused, stories.length, startAnimation]);
 
   const handleLongPress = () => {
-    stopProgress();
     setPaused(true);
+    if (timerRef.current) timerRef.current.stop();
   };
 
   const handlePressOut = () => {
-    if (paused) {
-      setPaused(false);
-      const elapsed = progressAnims.current[currentIndex]._value ?? 0;
-      startProgress(currentIndex, elapsed);
-    }
+    setPaused(false);
   };
-
-  const getProgressWidth = index => {
-    const anim = progressAnims.current[index];
-    if (!anim) return '0%';
-    return anim.interpolate({
-      inputRange: [0, 1],
-      outputRange: ['0%', '100%'],
-    });
-  };
-
-  if (!stories.length) return null;
 
   const currentStory = stories[currentIndex];
-  const timeAgo = currentStory?.createdAt?.toDate
-    ? formatTimeAgo(currentStory.createdAt.toDate())
-    : '';
+  const timeAgo = useMemo(() => {
+    if (!currentStory?.createdAt?.toDate) return '';
+    return formatTimeAgo(currentStory.createdAt.toDate());
+  }, [currentStory]);
+
+  if (loading || !stories.length) return <View style={styles.container} />;
 
   return (
     <View style={styles.container}>
-      <StatusBar translucent backgroundColor="white" barStyle="dark-content" />
+      <StatusBar
+        translucent
+        backgroundColor="transparent"
+        barStyle="light-content"
+      />
+
       <Image
         source={{ uri: currentStory.imageUrl }}
         style={styles.storyImage}
       />
-
       <View style={styles.topGradient} />
 
+      {/* Progress Bars Indicator Layer */}
       <View style={styles.progressContainer}>
-        {stories.map((_, i) => (
-          <View key={i} style={styles.progressTrack}>
-            <Animated.View
-              style={[
-                styles.progressFill,
-                {
-                  width: getProgressWidth(i, currentIndex),
-                },
-              ]}
+        {stories.map((item, i) => {
+          // Construct deterministic animations passed seamlessly per index bar
+          let animValue;
+          if (i < currentIndex) animValue = new Animated.Value(1);
+          else if (i > currentIndex) animValue = new Animated.Value(0);
+          else animValue = storyProgress;
+
+          return (
+            <StoryProgressBar
+              key={item.id}
+              index={i}
+              currentIndex={currentIndex}
+              activeAnim={animValue}
             />
-          </View>
-        ))}
+          );
+        })}
       </View>
 
+      {/* Profile Info Overlay Row */}
       <View style={styles.header}>
         <View style={styles.userRow}>
           {user?.profilePicture ? (
@@ -208,25 +175,23 @@ const ShowStoriesScreen = ({ route, navigation }) => {
           {!!timeAgo && <Text style={styles.timeAgo}>{timeAgo}</Text>}
         </View>
 
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-        >
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
           <Text style={styles.closeIcon}>✕</Text>
         </TouchableOpacity>
       </View>
 
+      {/* Transparent Clickable Gesture Zones */}
       <View style={styles.tapZones} pointerEvents="box-none">
         <TouchableOpacity
           style={styles.leftZone}
-          onPress={handleLeftTap}
+          onPress={goPrev}
           onLongPress={handleLongPress}
           onPressOut={handlePressOut}
           activeOpacity={1}
         />
         <TouchableOpacity
           style={styles.rightZone}
-          onPress={handleRightTap}
+          onPress={goNext}
           onLongPress={handleLongPress}
           onPressOut={handlePressOut}
           activeOpacity={1}
@@ -248,10 +213,7 @@ function formatTimeAgo(date) {
 export default ShowStoriesScreen;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#000',
-  },
+  container: { flex: 1, backgroundColor: '#000' },
   storyImage: {
     width: SCREEN_WIDTH,
     height: SCREEN_HEIGHT,
@@ -264,7 +226,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 120,
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    backgroundColor: 'rgba(0,0,0,0.45)',
   },
   progressContainer: {
     flexDirection: 'row',
@@ -279,11 +241,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     overflow: 'hidden',
   },
-  progressFill: {
-    height: '100%',
-    backgroundColor: '#fff',
-    borderRadius: 2,
-  },
+  progressFill: { height: '100%', backgroundColor: '#fff', borderRadius: 2 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -291,11 +249,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingTop: 10,
   },
-  userRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
+  userRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   avatar: {
     width: 36,
     height: 36,
@@ -308,25 +262,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarInitial: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  username: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  timeAgo: {
-    color: 'rgba(255,255,255,0.65)',
-    fontSize: 12,
-  },
-  closeIcon: {
-    color: '#fff',
-    fontSize: 20,
-    fontWeight: '300',
-  },
+  avatarInitial: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  username: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  timeAgo: { color: 'rgba(255,255,255,0.65)', fontSize: 12 },
+  closeIcon: { color: '#fff', fontSize: 20, fontWeight: '300' },
   tapZones: {
     position: 'absolute',
     top: 0,
@@ -335,10 +274,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     flexDirection: 'row',
   },
-  leftZone: {
-    flex: 1,
-  },
-  rightZone: {
-    flex: 2,
-  },
+  leftZone: { flex: 1 },
+  rightZone: { flex: 2 },
 });

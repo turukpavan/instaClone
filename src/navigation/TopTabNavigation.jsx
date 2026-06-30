@@ -1,78 +1,77 @@
+import React, { useEffect, useState, memo } from 'react';
+import { View, StyleSheet } from 'react-native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { getAuth } from '@react-native-firebase/auth';
+import { House, Send, Search } from 'lucide-react-native';
+
+// Services & Components
+import { fetchUser } from '../services/userService';
 import Avatar from '../components/Avatar';
 import HomeScreen from '../screens/HomeScreen';
-import { View, StyleSheet } from 'react-native';
-import React, { useEffect, useState } from 'react';
 import SearchScreen from '../screens/SearchScreen';
-import { fetchUser } from '../services/userService';
-import { getAuth } from '@react-native-firebase/auth';
 import ChatListScreen from '../screens/ChatListScreen';
-import { House, Send, Search } from 'lucide-react-native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import ProfileScreen from '../screens/ProfileScreen';
+
 const Tab = createBottomTabNavigator();
 
-// ─── Extracted Helper Function ──────────────────────────────────────────────
-const getTabBarIcon = (route, focused, user) => {
-  const iconSize = 30;
+const TabBarIcon = memo(({ routeName, focused, profilePicture, initial }) => {
+  const iconSize = 28;
   const focusedColor = '#000';
   const unFocusedColor = '#999';
-  // ── Home ──
-  if (route.name === 'Home') {
-    return (
-      <House size={iconSize} color={focused ? focusedColor : unFocusedColor} />
-    );
-  }
 
-  // ── Search ──
-  if (route.name === 'chat') {
-    return (
-      <Send
-        size={iconSize}
-        color={focused ? focusedColor : unFocusedColor}
-        strokeWidth={focused ? 2.5 : 1.75}
-      />
-    );
-  }
-
-  // ── Chat ──
-  if (route.name === 'Search') {
-    return (
-      <Search
-        size={iconSize}
-        color={focused ? focusedColor : unFocusedColor}
-        strokeWidth={focused ? 2.5 : 1.75}
-      />
-    );
-  }
-
-  // ── Profile ──
-  if (route.name === 'Profile') {
-    return (
-      <View style={[styles.profileThumb, focused && styles.profileThumbActive]}>
-        <Avatar
-          uri={user?.profilePicture}
-          initials={user?.initial} //  Added optional chaining here to prevent null crashes
-          color="#E0E0E0"
-          size={25} // Scaled nicely to fit inside the 26px thumb container
+  switch (routeName) {
+    case 'Home':
+      return <House size={iconSize} color={focused ? focusedColor : unFocusedColor} />;
+    
+    case 'chat':
+      return (
+        <Send
+          size={iconSize}
+          color={focused ? focusedColor : unFocusedColor}
+          strokeWidth={focused ? 2.5 : 1.75}
         />
-      </View>
-    );
+      );
+    
+    case 'Search':
+      return (
+        <Search
+          size={iconSize}
+          color={focused ? focusedColor : unFocusedColor}
+          strokeWidth={focused ? 2.5 : 1.75}
+        />
+      );
+    
+    case 'Profile':
+      return (
+        <View style={[styles.profileThumb, focused && styles.profileThumbActive]}>
+          <Avatar
+            uri={profilePicture}
+            initials={initial}
+            color="#E0E0E0"
+            size={24} 
+          />
+        </View>
+      );
+    
+    default:
+      return null;
   }
-
-  return null;
-};
+});
 
 const TabNavigator = () => {
+  // NOTE: For true SoC, this state should ideally come from a global AuthContext/Zustand store!
   const [userData, setUserData] = useState(null);
 
   useEffect(() => {
-    const uid = getAuth().currentUser.uid;
+    const uid = getAuth().currentUser?.uid;
+    if (!uid) return;
+
     const initializeData = async () => {
       try {
         const uData = await fetchUser(uid);
         if (uData) setUserData(uData);
       } catch (error) {
-        console.error('Initialization error in profile:', error);
+        console.error('Initialization error in profile navigation:', error);
       }
     };
 
@@ -85,10 +84,16 @@ const TabNavigator = () => {
         headerShown: false,
         tabBarShowLabel: false,
         tabBarStyle: styles.tabBar,
-        tabBarActiveTintColor: '#000000',
-        tabBarInactiveTintColor: '#262626',
-        //  Fixed argument syntax below (removed 'user=')
-        tabBarIcon: ({ focused }) => getTabBarIcon(route, focused, userData),
+        // ✅ FIX 2: We pass a stable function component layout declaration here.
+        // React Navigation can now track and cache this component reference layout cleanly.
+        tabBarIcon: ({ focused }) => (
+          <TabBarIcon 
+            routeName={route.name} 
+            focused={focused} 
+            profilePicture={userData?.profilePicture}
+            initial={userData?.initial}
+          />
+        ),
       })}
     >
       <Tab.Screen name="Home" component={HomeScreen} />
@@ -107,18 +112,19 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     borderTopColor: '#DBDBDB',
     borderTopWidth: 0.5,
-    height: 52,
+    height: 54,
     paddingBottom: 4,
     paddingTop: 6,
   },
   profileThumb: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    borderWidth: 3,
-    borderColor: '#bbbbbb',
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 1.5, // Reduced border size so it feels premium and aligned like Instagram
+    borderColor: '#E0E0E0',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   profileThumbActive: {
     borderColor: '#000000',

@@ -9,18 +9,10 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  StatusBar,
 } from 'react-native';
-import Toast from 'react-native-toast-message'; // Import Toast utility
-import { createUserWithEmailAndPassword, getAuth } from '@react-native-firebase/auth';
-import firestore from '@react-native-firebase/firestore';
-
-const getInitials = (name) => {
-  if (!name) return '';
-  const parts = name.trim().split(/\s+/);
-  const firstInitial = parts[0]?.[0] || '';
-  const lastInitial = parts.length > 1 ? parts[parts.length - 1]?.[0] : '';
-  return (firstInitial + lastInitial).toUpperCase();
-};
+import Toast from 'react-native-toast-message';
+import { registerUser, getSignupErrorMessage } from '../services/authService';
 
 const SignupScreen = ({ navigation }) => {
   const [form, setForm] = useState({
@@ -57,50 +49,20 @@ const SignupScreen = ({ navigation }) => {
     try {
       setLoading(true);
 
-      const authInstance = getAuth();
-      const userCredential = await createUserWithEmailAndPassword(
-        authInstance,
-        email.trim(),
-        password
-      );
+      // ✅ FIX: Clean abstracted execution line. Clean view architecture!
+      await registerUser(form);
 
-      await userCredential.user.updateProfile({ displayName: fullName });
-
-      await firestore()
-        .collection('users')
-        .doc(userCredential.user.uid)
-        .set({
-          uid: userCredential.user.uid,
-          fullName,
-          username: username.toLowerCase().trim(),
-          email: email.toLowerCase().trim(),
-          profilePicture: '',
-          bio: '',
-          followers: [],
-          following: [],
-          postsCount: 0,
-          initial : getInitials(fullName),
-          createdAt: firestore.FieldValue.serverTimestamp(),
-        });
-
-      // Show success toast on successful creation
       Toast.show({
         type: 'success',
         text1: 'Account Created',
         text2: 'Welcome to Instagram!',
       });
 
-      navigation.replace('Main');
     } catch (error) {
-      const messages = {
-        'auth/email-already-in-use': 'This email is already registered.',
-        'auth/invalid-email': 'Please enter a valid email.',
-        'auth/weak-password': 'Password is too weak.',
-      };
       Toast.show({
         type: 'error',
         text1: 'Signup Failed',
-        text2: messages[error.code] || error.message,
+        text2: getSignupErrorMessage(error.code),
       });
     } finally {
       setLoading(false);
@@ -113,17 +75,35 @@ const SignupScreen = ({ navigation }) => {
       placeholder: 'Email address',
       keyboardType: 'email-address',
       autoCapitalize: 'none',
+      textContentType: 'emailAddress',
     },
-    { key: 'fullName', placeholder: 'Full Name' },
-    { key: 'username', placeholder: 'Username', autoCapitalize: 'none' },
-    { key: 'password', placeholder: 'Password', secure: true },
+    { 
+      key: 'fullName', 
+      placeholder: 'Full Name',
+      autoCapitalize: 'words',
+      textContentType: 'name',
+    },
+    { 
+      key: 'username', 
+      placeholder: 'Username', 
+      autoCapitalize: 'none',
+      textContentType: 'username',
+    },
+    { 
+      key: 'password', 
+      placeholder: 'Password', 
+      secure: true,
+      textContentType: 'newPassword',
+    },
   ];
 
   return (
     <KeyboardAvoidingView
       style={styles.root}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+      
       <ScrollView
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
@@ -134,7 +114,7 @@ const SignupScreen = ({ navigation }) => {
           Sign up to see photos and videos from your friends.
         </Text>
 
-        {inputFields.map(({ key, placeholder, keyboardType, secure, autoCapitalize }) => (
+        {inputFields.map(({ key, placeholder, keyboardType, secure, autoCapitalize, textContentType }) => (
           <TextInput
             key={key}
             style={styles.input}
@@ -144,7 +124,10 @@ const SignupScreen = ({ navigation }) => {
             onChangeText={val => handleChange(key, val)}
             keyboardType={keyboardType || 'default'}
             secureTextEntry={secure || false}
-            autoCapitalize={autoCapitalize || 'sentences'}
+            autoCapitalize={autoCapitalize || 'none'}
+            autoCorrect={false} // Prevents unwanted platform text corrections
+            textContentType={textContentType}
+            editable={!loading}
           />
         ))}
 
@@ -159,6 +142,7 @@ const SignupScreen = ({ navigation }) => {
           style={[styles.signupBtn, loading && styles.signupBtnDisabled]}
           onPress={handleSignup}
           disabled={loading}
+          activeOpacity={0.8}
         >
           {loading ? (
             <ActivityIndicator color="#fff" />
@@ -169,7 +153,7 @@ const SignupScreen = ({ navigation }) => {
 
         <View style={styles.loginRow}>
           <Text style={styles.loginGray}>Have an account? </Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Login')}>
+          <TouchableOpacity onPress={() => navigation.navigate('Login')} activeOpacity={0.7}>
             <Text style={styles.loginLink}>Log in.</Text>
           </TouchableOpacity>
         </View>
@@ -183,10 +167,10 @@ export default SignupScreen;
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+    backgroundColor: '#fff',
   },
   container: {
     flexGrow: 1,
-    backgroundColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 32,
@@ -196,14 +180,15 @@ const styles = StyleSheet.create({
     fontSize: 42, 
     fontWeight: '400', 
     marginBottom: 16, 
-    letterSpacing: 1 
+    letterSpacing: 1,
+    color: '#000',
   },
   tagline: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '600',
     color: '#8E8E8E',
     textAlign: 'center',
-    marginBottom: 20,
+    marginBottom: 24,
     lineHeight: 22,
   },
   input: {
@@ -217,6 +202,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#262626',
     marginBottom: 12,
+    paddingVertical: 0,
   },
   terms: {
     fontSize: 12,
@@ -224,6 +210,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginVertical: 16,
     lineHeight: 18,
+    paddingHorizontal: 10,
   },
   termsLink: { 
     color: '#00376B', 
@@ -235,10 +222,12 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: 6,
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 24,
+    height: 48,
+    justifyContent: 'center',
   },
   signupBtnDisabled: {
-    opacity: 0.7,
+    backgroundColor: '#A8D4FB',
   },
   signupBtnText: { 
     color: '#fff', 
@@ -247,11 +236,12 @@ const styles = StyleSheet.create({
   },
   loginRow: {
     flexDirection: 'row',
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: '#DBDBDB',
-    paddingTop: 16,
+    paddingTop: 20,
     width: '100%',
     justifyContent: 'center',
+    marginTop: 'auto',
   },
   loginGray: { 
     color: '#8E8E8E', 

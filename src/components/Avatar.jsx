@@ -1,8 +1,11 @@
-import React from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
 
-export default function Avatar({ uri, initials, color = '#E0E0E0', size = 46 }) {
-  
+export default function Avatar({
+  uri,
+  initials,
+  color = '#E0E0E0',
+  size = 46,
+}) {
   const dynamicDimensions = {
     width: size,
     height: size,
@@ -34,7 +37,6 @@ export default function Avatar({ uri, initials, color = '#E0E0E0', size = 46 }) 
     </View>
   );
 }
-
 
 const styles = StyleSheet.create({
   avatarBase: {

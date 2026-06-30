@@ -15,12 +15,17 @@ import { getAuth } from '@react-native-firebase/auth';
 
 const db = getFirestore();
 
-export const createStory = async imageUri => {
-  const currentUser = await fetchUser();
-  const uid = currentUser?.uid;
+/**
+ * Creates a brand new ephemeral user story asset and updates individual metrics
+ */
+export const createStory = async (imageUri) => {
+  // Pull current authenticated context token safely
+  const uid = getAuth().currentUser?.uid;
+  if (!uid) throw new Error('Authentication expired. Please log in again.');
 
+  const currentUser = await fetchUser(uid);
   if (!currentUser) {
-    throw new Error('User must be logged in');
+    throw new Error('User profile record data missing.');
   }
 
   const storiesCollectionRef = collection(db, 'stories');
@@ -31,8 +36,10 @@ export const createStory = async imageUri => {
     const fileName = `${uid}_${storyId}`;
     const imageUrl = await uploadImageToCloudinary(imageUri, fileName);
 
+    // Calculate dynamic 24-hour expiration window anchors securely
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
+    // Write ephemeral story node details
     await setDoc(newStoryDocRef, {
       storyId,
       userId: uid,
@@ -47,6 +54,7 @@ export const createStory = async imageUri => {
       expiresAt,
     });
 
+    // Update aggregate metrics cleanly via deep identifier merges
     await setDoc(
       doc(db, 'users', uid),
       {
@@ -57,29 +65,34 @@ export const createStory = async imageUri => {
 
     return { storyId, imageUrl };
   } catch (error) {
-    console.error('❌ createStory failed:', error);
-    throw error;
+    throw new Error(error.message || 'Failed to upload story. Please try again.');
   }
 };
 
+/**
+ * Fetches, filters, and bundles unexpired active globally mapped stories
+ */
 export const fetchStories = async () => {
   try {
-    const uid = getAuth().currentUser?.uid
+    const uid = getAuth().currentUser?.uid;
+    if (!uid) return [];
+
     const currentUser = await fetchUser(uid);
     if (!currentUser) return [];
 
     const now = new Date();
 
+    // Query active unexpired objects strictly 
     const q = query(
       collection(db, 'stories'),
       where('expiresAt', '>', now),
     );
 
     const snapshot = await getDocs(q);
-
     const groupedStories = {};
     let hasMyStory = false;
 
+    // Bundle unique stories mapped neatly by single owner containers
     snapshot.forEach(doc => {
       const story = doc.data();
 
@@ -102,6 +115,7 @@ export const fetchStories = async () => {
 
     let storiesArray = Object.values(groupedStories);
 
+    // Track array index boundaries for self identity to pin "Your Story" item first
     const myStoryIndex = storiesArray.findIndex(
       story => story.userId === currentUser.uid,
     );
@@ -116,6 +130,7 @@ export const fetchStories = async () => {
         username: 'Your Story',
       });
     } else {
+      // If the current account has no active story items, return a clean empty entry placeholder shell
       storiesArray.unshift({
         id: currentUser.uid,
         userId: currentUser.uid,
@@ -129,7 +144,7 @@ export const fetchStories = async () => {
 
     return storiesArray;
   } catch (error) {
-    console.log('❌ fetchStories failed:', error);
-    return [];
+    // Fail gracefully back to structural UI view trees if fetching goes sideways
+    throw new Error('Could not synchronize interactive story feed items.');
   }
 };

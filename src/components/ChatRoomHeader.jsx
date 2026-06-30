@@ -1,37 +1,40 @@
-import React from 'react';
+import { ChevronLeft } from 'lucide-react-native';
+import { memo } from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 
 const ChatRoomHeader = ({ username, avatar, isOnline, onBackPress }) => {
   return (
     <View style={styles.header}>
       <TouchableOpacity style={styles.headerLeft} onPress={onBackPress}>
-        <Text style={styles.backIcon}>‹</Text>
-
-        <View style={styles.headerAvatarWrap}>
-          {avatar ? (
-            <Image source={{ uri: avatar }} style={styles.headerAvatar} />
-          ) : (
-            <View style={styles.headerAvatarPlaceholder}>
-              <Text style={styles.avatarText}>
-                {username?.[0]?.toUpperCase() || '?'}
-              </Text>
-            </View>
-          )}
-          {isOnline && <View style={styles.onlineDot} />}
-        </View>
-
-        <View>
-          <Text style={styles.headerUsername}>{username}</Text>
-          <Text style={styles.headerStatus}>
-            {isOnline ? 'Active now' : 'Offline'}
-          </Text>
-        </View>
+        <Text style={styles.backIcon}>
+          <ChevronLeft />
+        </Text>
       </TouchableOpacity>
+
+      <View style={styles.headerAvatarWrap}>
+        {avatar ? (
+          <Image source={{ uri: avatar }} style={styles.headerAvatar} />
+        ) : (
+          <View style={styles.headerAvatarPlaceholder}>
+            <Text style={styles.avatarText}>
+              {username?.[0]?.toUpperCase() || '?'}
+            </Text>
+          </View>
+        )}
+        {isOnline && <View style={styles.onlineDot} />}
+      </View>
+
+      <View>
+        <Text style={styles.headerUsername}>{username}</Text>
+        <Text style={styles.headerStatus}>
+          {isOnline ? 'Active now' : 'Offline'}
+        </Text>
+      </View>
     </View>
   );
 };
 
-export default React.memo(ChatRoomHeader);
+export default memo(ChatRoomHeader);
 
 const styles = StyleSheet.create({
   header: {

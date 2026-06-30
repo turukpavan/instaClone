@@ -1,9 +1,11 @@
+import { Search } from 'lucide-react-native';
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 
 const EmptySearchResults = () => (
   <View style={styles.emptyWrap}>
-    <Text style={styles.emptyIcon}>🔍</Text>
+    <Text style={styles.emptyIcon}><Search />
+</Text>
     <Text style={styles.emptyTitle}>No users found</Text>
     <Text style={styles.emptySubtitle}>Try a different username.</Text>
   </View>

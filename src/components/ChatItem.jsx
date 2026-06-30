@@ -1,10 +1,9 @@
 // src/components/ChatItem.jsx
-import React from 'react'
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
-import Avatar from './Avatar'
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import Avatar from './Avatar';
+import { memo } from 'react';
 
 const ChatItem = ({ item, goToChat }) => {
-  
   return (
     <TouchableOpacity
       style={styles.chatItem}
@@ -20,10 +19,7 @@ const ChatItem = ({ item, goToChat }) => {
       {/* Avatar */}
       <View style={styles.avatarWrap}>
         <View
-          style={[
-            styles.avatarRing,
-            item.isStory && styles.avatarRingActive,
-          ]}
+          style={[styles.avatarRing, item.isStory && styles.avatarRingActive]}
         >
           <Avatar uri={item.profilePicture} initials={item.initial} />
         </View>
@@ -64,10 +60,10 @@ const ChatItem = ({ item, goToChat }) => {
         )}
       </View>
     </TouchableOpacity>
-  )
-}
+  );
+};
 
-export default ChatItem
+export default memo(ChatItem);
 
 const styles = StyleSheet.create({
   chatItem: {
@@ -156,4 +152,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
   },
-})
+});

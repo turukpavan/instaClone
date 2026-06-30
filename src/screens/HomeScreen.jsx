@@ -1,3 +1,4 @@
+import React, { useCallback } from 'react';
 import {
   StyleSheet,
   FlatList,
@@ -9,39 +10,59 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import StoriesPanel from '../components/StoriesPanel';
 import PostItem from '../components/PostItem';
 import usePosts from '../hooks/usePosts';
+
 const HomeScreen = ({ navigation }) => {
   const { posts, loading, refreshing, refreshPosts } = usePosts();
- 
+
+  // ✅ FIX 1: Extract and cache the render function reference 
+  // Make sure your PostItem component is wrapped in React.memo internally!
+  const renderPostItem = useCallback(({ item }) => (
+    <PostItem item={item} />
+  ), []);
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="dark-content" backgroundColor="#fff" />
-      {loading ? (
-        <ActivityIndicator
-          size="large"
-          color="#3897F0"
-          style={styles.ActIndicator}
-        />
-      ) : (
-        <FlatList
-          data={posts}
-          keyExtractor={item => item.id}
-          ListHeaderComponent={
-            <StoriesPanel
-              navigation={navigation}
+      
+      {/* ✅ FIX 2: We no longer hide the entire FlatList when loading. 
+        The StoriesPanel will ALWAYS remain visible at the top, just like Instagram.
+      */}
+      <FlatList
+        data={posts}
+        keyExtractor={(item) => item.id}
+        renderItem={renderPostItem} // ✅ Stable function pointer reference
+        
+        ListHeaderComponent={
+          <StoriesPanel navigation={navigation} />
+        }
+        
+        // Displays a spinner inside the body window ONLY if the array payload is empty and fetching data
+        ListEmptyComponent={
+          loading ? (
+            <ActivityIndicator
+              size="large"
+              color="#3897F0"
+              style={styles.loadingSpinner}
             />
-          }
-          renderItem={({ item }) => <PostItem item={item} />}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={refreshPosts}
-              tintColor="#3897F0"
-            />
-          }
-          showsVerticalScrollIndicator={false}
-        />
-      )}
+          ) : null
+        }
+        
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={refreshPosts}
+            tintColor="#3897F0"
+          />
+        }
+        
+        showsVerticalScrollIndicator={false}
+
+        // ✅ FIX 3: Native Image Timeline performance tuners
+        initialNumToRender={5}
+        maxToRenderPerBatch={8}
+        windowSize={5} // Keeps memory footprint compact
+        removeClippedSubviews={true} // Unmounts off-screen feed images natively to conserve system RAM
+      />
     </SafeAreaView>
   );
 };
@@ -53,7 +74,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#fff',
   },
-  ActIndicator :{
-    marginTop : '40'
-  }
+  loadingSpinner: {
+    marginTop: 60,
+  },
 });

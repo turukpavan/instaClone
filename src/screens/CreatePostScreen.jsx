@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -12,32 +12,40 @@ import {
   StatusBar,
   Animated,
 } from 'react-native';
-import Toast from 'react-native-toast-message'; // Import Toast utility
-import { createPost } from '../services/postService';
-import firestore from '@react-native-firebase/firestore';
-import { getAuth } from '@react-native-firebase/auth';
+import Toast from 'react-native-toast-message';
+import { createPost } from '../services/postService'; 
+import useImagePicker from '../hooks/useImagePicker';
 
+// UI Layout Elements
 import HashtagPill from '../components/HashtagPill';
 import CreatePostHeader from '../components/CreatePostHeader';
 import ImageMediaPicker from '../components/ImageMediaPicker';
-import useImagePicker from '../hooks/useImagePicker'
-import { ChevronRight, Hash, MapPin } from 'lucide-react-native';
+import { ChevronRight, Hash, MapPin, Camera, Image as ImageIcon } from 'lucide-react-native';
+
 export default function CreatePostScreen({ navigation }) {
   const [imageUri, setImageUri] = useState(null);
   const [caption, setCaption] = useState('');
   const [location, setLocation] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [showOptions, setShowOptions] = useState(false); // 🌟 State to safely manage our custom options picker dropdown
   const progressAnim = useRef(new Animated.Value(0)).current;
 
-  const hashtags = caption.match(/#\w+/g)?.map(h => h.slice(1)) ?? [];
-  const canPost = !!imageUri && caption.trim().length > 0 && !uploading;
+  // 🌟 Destructure our alert-free camera and gallery functions
+  const { pickFromCamera, pickFromGallery } = useImagePicker(setImageUri);
 
- const { showPickerOptions } = useImagePicker(setImageUri);
+  // ✅ Wrap regex match calculation inside useMemo
+  const hashtags = useMemo(() => {
+    if (!caption) return [];
+    return caption.match(/#\w+/g)?.map(h => h.slice(1)) ?? [];
+  }, [caption]);
+
+  const canPost = !!imageUri && caption.trim().length > 0 && !uploading;
 
   const handleShare = async () => {
     if (!canPost) return;
     try {
       setUploading(true);
+      
       Animated.timing(progressAnim, {
         toValue: 0.9,
         duration: 4000,
@@ -45,14 +53,6 @@ export default function CreatePostScreen({ navigation }) {
       }).start();
 
       await createPost(imageUri, caption, location);
-
-      const uid = getAuth().currentUser?.uid;
-      await firestore()
-        .collection('users')
-        .doc(uid)
-        .update({
-          postsCount: firestore.FieldValue.increment(1),
-        });
 
       Animated.timing(progressAnim, {
         toValue: 1,
@@ -99,9 +99,7 @@ export default function CreatePostScreen({ navigation }) {
 
       {uploading && (
         <View style={styles.progressTrack}>
-          <Animated.View
-            style={[styles.progressFill, { width: progressWidth }]}
-          />
+          <Animated.View style={[styles.progressFill, { width: progressWidth }]} />
         </View>
       )}
 
@@ -112,9 +110,30 @@ export default function CreatePostScreen({ navigation }) {
       >
         <ImageMediaPicker
           imageUri={imageUri}
-          onPress={showPickerOptions}
+          onPress={() => setShowOptions(!showOptions)} // 🌟 Safely toggle custom inline picker options
           disabled={uploading}
         />
+
+        {/* 🌟 Custom Crash-Free Inline Action Selection Menu */}
+        {showOptions && !uploading && (
+          <View style={styles.pickerOptionsContainer}>
+            <TouchableOpacity 
+              style={styles.optionBtn} 
+              onPress={() => { pickFromCamera(); setShowOptions(false); }}
+            >
+              <Camera size={20} color="#3897F0" />
+              <Text style={styles.optionText}>Take Photo</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={styles.optionBtn} 
+              onPress={() => { pickFromGallery(); setShowOptions(false); }}
+            >
+              <ImageIcon size={20} color="#3897F0" />
+              <Text style={styles.optionText}>Choose from Gallery</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
         <View style={styles.captionRow}>
           <TextInput
@@ -142,7 +161,7 @@ export default function CreatePostScreen({ navigation }) {
         <View style={styles.divider} />
 
         <View style={styles.metaRow}>
-          <MapPin />
+          <MapPin size={22} color="#000" />
           <TextInput
             style={styles.metaInput}
             placeholder="Add location"
@@ -152,15 +171,15 @@ export default function CreatePostScreen({ navigation }) {
             editable={!uploading}
             returnKeyType="done"
           />
-          <ChevronRight />
+          <ChevronRight size={20} color="#AEAEB2" />
         </View>
 
         <View style={styles.divider} />
 
-        <TouchableOpacity style={styles.metaRow} disabled={uploading}>
-          <Hash />
+        <TouchableOpacity style={styles.metaRow} disabled={uploading} activeOpacity={0.7}>
+          <Hash size={22} color="#000" />
           <Text style={styles.metaLabel}>Tag people</Text>
-          <ChevronRight />
+          <ChevronRight size={20} color="#AEAEB2" />
         </TouchableOpacity>
 
         <View style={styles.divider} />
@@ -185,82 +204,41 @@ export default function CreatePostScreen({ navigation }) {
 const IG_BLUE = '#3897F0';
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-  progressTrack: {
-    height: 2,
-    backgroundColor: '#E5E5EA',
-  },
-  progressFill: {
-    height: 2,
-    backgroundColor: IG_BLUE,
-  },
-  scroll: {
-    paddingBottom: 48,
-  },
-  captionRow: {
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 6,
-  },
-  captionInput: {
-    fontSize: 15,
-    color: '#000',
-    minHeight: 80,
-    lineHeight: 22,
-  },
-  charCount: {
-    fontSize: 11,
-    color: '#AEAEB2',
-    textAlign: 'right',
-    marginTop: 4,
-  },
-  pillRow: {
+  root: { flex: 1, backgroundColor: '#fff' },
+  progressTrack: { height: 2, backgroundColor: '#E5E5EA' },
+  progressFill: { height: 2, backgroundColor: IG_BLUE },
+  scroll: { paddingBottom: 48 },
+  captionRow: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },
+  captionInput: { fontSize: 15, color: '#000', minHeight: 80, lineHeight: 22 },
+  charCount: { fontSize: 11, color: '#AEAEB2', textAlign: 'right', marginTop: 4 },
+  pillRow: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, gap: 6, paddingBottom: 12 },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: '#DBDBDB' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, gap: 12 },
+  metaInput: { flex: 1, fontSize: 15, color: '#000', paddingVertical: 0 },
+  metaLabel: { flex: 1, fontSize: 15, color: '#3A3A3C' },
+  shareFullBtn: { marginHorizontal: 16, marginTop: 28, backgroundColor: IG_BLUE, borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
+  shareFullBtnDisabled: { backgroundColor: '#A8D4FB' },
+  shareFullBtnText: { color: '#fff', fontSize: 16, fontWeight: '700', letterSpacing: 0.3 },
+  
+  // 🌟 Sleek inline media menu styling
+  pickerOptionsContainer: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    paddingHorizontal: 16,
-    gap: 6,
-    paddingBottom: 12,
+    justifyContent: 'space-around',
+    paddingVertical: 14,
+    backgroundColor: '#FAFAFA',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#DBDBDB',
   },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: '#DBDBDB',
-    marginHorizontal: 0,
-  },
-  metaRow: {
+  optionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 8,
+    paddingVertical: 6,
     paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 12,
   },
-  metaInput: {
-    flex: 1,
-    fontSize: 15,
+  optionText: {
+    fontSize: 14,
     color: '#000',
-  },
-  metaLabel: {
-    flex: 1,
-    fontSize: 15,
-    color: '#3A3A3C',
-  },
-  shareFullBtn: {
-    marginHorizontal: 16,
-    marginTop: 28,
-    backgroundColor: IG_BLUE,
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  shareFullBtnDisabled: {
-    backgroundColor: '#A8D4FB',
-  },
-  shareFullBtnText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: 0.3,
-  },
+    fontWeight: '600',
+  }
 });
