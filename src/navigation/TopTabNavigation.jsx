@@ -1,7 +1,6 @@
 import React, { useEffect, useState, memo } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { getAuth } from '@react-native-firebase/auth';
 import { House, Send, Search } from 'lucide-react-native';
 
 // Services & Components
@@ -11,6 +10,7 @@ import HomeScreen from '../screens/HomeScreen';
 import SearchScreen from '../screens/SearchScreen';
 import ChatListScreen from '../screens/ChatListScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import { useAuth } from '../context/AuthContext';
 
 const Tab = createBottomTabNavigator();
 
@@ -61,9 +61,11 @@ const TabBarIcon = memo(({ routeName, focused, profilePicture, initial }) => {
 const TabNavigator = () => {
   // NOTE: For true SoC, this state should ideally come from a global AuthContext/Zustand store!
   const [userData, setUserData] = useState(null);
+    const { user } = useAuth();
+  
 
   useEffect(() => {
-    const uid = getAuth().currentUser?.uid;
+    const uid = user.uid;
     if (!uid) return;
 
     const initializeData = async () => {
@@ -76,7 +78,7 @@ const TabNavigator = () => {
     };
 
     initializeData();
-  }, []);
+  }, [user]);
 
   return (
     <Tab.Navigator

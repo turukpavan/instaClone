@@ -10,18 +10,18 @@ import {
   RefreshControl, // 🌟 Imported RefreshControl
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { getAuth } from '@react-native-firebase/auth';
 import { Search } from 'lucide-react-native';
-
 import ExploreGridPost from '../components/ExploreGridPost';
 import SearchAccountRow from '../components/SearchAccountRow';
 import { CHIPS } from '../constants/chips';
 import { useSearch } from '../hooks/useSearch'; 
 import Toast from 'react-native-toast-message';
 import { toggleFollowUser } from '../services/userService';
+import { useAuth } from '../context/AuthContext';
 
 export default function InstagramSearchScreen() {
-  const currentUid = getAuth().currentUser?.uid;
+    const {user} = useAuth();
+  const currentUid = user?.uid;
   
   const {
     input,

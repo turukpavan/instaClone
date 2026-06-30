@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { getAuth, signOut } from '@react-native-firebase/auth';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
+import { useAuth } from '../context/AuthContext';
 
 // 1. Move Static Data Outside (or to a separate config file)
 const SETTINGS_OPTIONS = [
@@ -36,8 +37,8 @@ const SettingRow = ({ item }) => (
 
 export default function SettingsScreen() {
   const navigation = useNavigation();
+  const {user} = useAuth();
   
-  const currentUser = { username: 'pavan_turuk' }; 
 
 const handleLogout = async () => {
     try {
@@ -80,11 +81,11 @@ const handleLogout = async () => {
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.loginRow} onPress={handleLogout}>
-          <Text style={styles.logoutText}>Log out {currentUser.username}</Text>
+          <Text style={styles.logoutText}>Log out {user.displayName}</Text>
         </TouchableOpacity>
       </View>
     </View>
-  ), [currentUser.username]);
+  ), [user.displayName]);
 
   return (
     <SafeAreaView style={styles.container}>

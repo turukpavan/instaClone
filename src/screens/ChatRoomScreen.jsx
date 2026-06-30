@@ -8,18 +8,18 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { getAuth } from '@react-native-firebase/auth';
 import Toast from 'react-native-toast-message';
 import { getChatId, listenToMessages, sendChatMessageWithNotification } from '../firebase/chat';
 import ChatRoomHeader from '../components/ChatRoomHeader';
 import ChatRoomMessageBubble from '../components/ChatRoomMessageBubble';
 import ChatRoomessageInputBar from '../components/ChatRoomessageInputBar';
+import { useAuth } from '../context/AuthContext';
 
 const ChatRoomScreen = ({ route, navigation }) => {
+  const {user} = useAuth();
   const { username, avatar, isOnline, userId } = route.params || {};
-  const authInstance = getAuth();
-  const myUid = authInstance.currentUser?.uid;
-  const myDisplayName = authInstance.currentUser?.displayName || 'Someone';
+  const myUid = user?.uid;
+  const myDisplayName = user?.displayName || 'Someone';
 
   const [messages, setMessages] = useState([]);
   const flatRef = useRef(null);

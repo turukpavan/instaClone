@@ -1,7 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { getAuth, onAuthStateChanged } from '@react-native-firebase/auth';
+import { View, ActivityIndicator, StyleSheet } from 'react-native';
+
+// 🌟 Import your custom useAuth hook
+import { useAuth } from '../context/AuthContext'; 
 
 import TabNavigator from './TopTabNavigation';
 import LoginScreen from '../screens/LoginScreen';
@@ -15,26 +18,22 @@ import ShowStoriesScreen from '../screens/ShowStoriesScreen';
 const Stack = createNativeStackNavigator();
 
 const AppNavigation = () => {
-  const [user, setUser] = useState(null);
-  const [initializing, setInitializing] = useState(true);
+  // 🌟 Cleanly consume your global authentication values
+  const { user, loading } = useAuth();
 
-  useEffect(() => {
-    const authInstance = getAuth();
-    
-    const unsubscribe = onAuthStateChanged(authInstance, (currentUser) => {
-      setUser(currentUser);
-      setInitializing(false);
-    });
-
-    return unsubscribe;
-  }, []); 
-
-  if (initializing) return null;
+  if (loading) {
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator size="large" color="#111827" />
+      </View>
+    );
+  }
 
   return (
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {user ? (
+          // ✅ Authenticated Stack
           <>
             <Stack.Screen name="Main" component={TabNavigator} />
             <Stack.Screen name="ChatRoom" component={ChatRoomScreen} />
@@ -53,5 +52,14 @@ const AppNavigation = () => {
     </NavigationContainer>
   );
 };
+
+const styles = StyleSheet.create({
+  centered: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+  },
+});
 
 export default AppNavigation;

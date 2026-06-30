@@ -1,19 +1,19 @@
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, Image, FlatList, Dimensions, ActivityIndicator, View, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { getAuth } from '@react-native-firebase/auth';
-
 import ProfileScreenHeader from '../components/ProfileScreenHeader';
 import { useProfile } from '../hooks/useProfile'; 
 import { toggleFollowUser } from '../services/userService';
 import Toast from 'react-native-toast-message';
+import { useAuth } from '../context/AuthContext';
 
 const { width } = Dimensions.get('window');
 const imageSize = width / 3;
 
 export default function ProfileScreen({ route }) {
+  const {user} = useAuth();
   const { uid: targetUid } = route.params || {};
-  const currentUserId = getAuth().currentUser?.uid;
+  const currentUserId = user?.uid;
   
   const isCurrentUser = !targetUid || targetUid === currentUserId;
   const activeUid = isCurrentUser ? currentUserId : targetUid;

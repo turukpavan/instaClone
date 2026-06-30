@@ -10,8 +10,6 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { getAuth } from '@react-native-firebase/auth';
-import { getApp } from '@react-native-firebase/app';
 import Toast from 'react-native-toast-message'; 
 import { subscribeToEnrichedChats } from '../services/chatService';
 import { searchUsers } from '../services/userService';
@@ -22,6 +20,7 @@ import EmptySearchResult from '../components/EmptySearchResult';
 import SearchResult from '../components/SearchResult';
 import ChatItem from '../components/ChatItem';
 import { Search, X } from 'lucide-react-native';
+import { useAuth } from '../context/AuthContext';
 
 const ChatListScreen = ({ navigation }) => {
   const [chats, setChats] = useState([]);
@@ -29,9 +28,8 @@ const ChatListScreen = ({ navigation }) => {
   const [searchResults, setSearchResults] = useState([]);
   const [searching, setSearching] = useState(false);
   const [loadingChats, setLoadingChats] = useState(true);
-  
-  const auth = getAuth(getApp());
-  const myUid = auth.currentUser?.uid;
+  const {user} = useAuth();
+  const myUid = user?.uid;
 
   // ── 1. Fetch Real-Time Chats Channel ───────────────────────────
   useEffect(() => {
@@ -130,7 +128,7 @@ const ChatListScreen = ({ navigation }) => {
           <Text style={styles.backIcon}>‹</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>
-          {auth.currentUser?.displayName || 'Messages'}
+          {user?.displayName || 'Messages'}
         </Text>
       </View>
 
