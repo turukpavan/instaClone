@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   FlatList,
   StyleSheet,
   ActivityIndicator,
+  RefreshControl, // 🌟 Imported RefreshControl
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getAuth } from '@react-native-firebase/auth';
@@ -22,48 +23,61 @@ import { toggleFollowUser } from '../services/userService';
 export default function InstagramSearchScreen() {
   const currentUid = getAuth().currentUser?.uid;
   
-  // 🌟 UPDATE: Pull the state mutators out of your custom search hook wrapper
   const {
     input,
     setInput,
     activeChip,
     setActiveChip,
     filteredAccounts,
-    setFilteredAccounts, // 👈 Needed to update follow/unfollow instantly
+    setFilteredAccounts, 
     loading,
     posts,
     postsLoading,
     loadingRowId,
-    setLoadingRowId,     // 👈 Needed to turn the spinner on/off
-    isSearching
+    setLoadingRowId,    
+    isSearching,
+    refreshAllData // 🌟 Destructured your newly exported refresh method
   } = useSearch(currentUid);
 
-  // ✅ Stable render tracking function for search account lists
-  const renderAccountRow = useCallback(({ item }) => {
-    return (
-      <SearchAccountRow
-        item={item}
-        onFollowToggle={handleFollowToggle}
-        loadingRowId={loadingRowId}
-        currentUid={currentUid}
-      />
-    );
-  }, [currentUid, loadingRowId, handleFollowToggle]); // 🌟 Removed handleFollowToggle dependency because its internal state logic is completely independent now
+  const [refreshing, setRefreshing] = useState(false);
 
-  // 🌟 FIX: Full transactional handler managing loaders and follow caches sequentially
+  // 🌟 REFRESH HANDLER WITH ASYNC TRY/CATCH PROCESSING
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      // Safely run the context-aware asynchronous call inside your try block
+      await refreshAllData();
+      
+      Toast.show({
+        type: 'success',
+        text1: 'Refreshed',
+        text2: 'Content updated successfully.',
+        position: 'top',
+        visibilityTime: 1500,
+      });
+    } catch (error) {
+      console.error('Refresh workflow broke down:', error);
+      Toast.show({
+        type: 'error',
+        text1: 'Refresh Failed',
+        text2: 'Could not update current feed data.',
+        position: 'top',
+      });
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refreshAllData]);
+
   const handleFollowToggle = useCallback(async (targetUid) => {
     if (!targetUid) return;
 
     try {
-      // 1. Turn ON the row loading spinner
       if (typeof setLoadingRowId === 'function') {
         setLoadingRowId(targetUid);
       }
 
-      // 2. Fire database request
       const isNowFollowing = await toggleFollowUser(targetUid);
 
-      // 3. Update local array clone to bypass React.memo caches and redraw immediately
       if (typeof setFilteredAccounts === 'function') {
         setFilteredAccounts((prevAccounts) =>
           prevAccounts.map((account) => {
@@ -71,8 +85,8 @@ export default function InstagramSearchScreen() {
               return {
                 ...account,
                 followers: isNowFollowing
-                  ? [...(account.followers || []), currentUid] // Add current user ID
-                  : (account.followers || []).filter((id) => id !== currentUid), // Remove current user ID
+                  ? [...(account.followers || []), currentUid] 
+                  : (account.followers || []).filter((id) => id !== currentUid), 
               };
             }
             return account;
@@ -95,16 +109,25 @@ export default function InstagramSearchScreen() {
         position: 'top',
       });
     } finally {
-      // 4. Turn OFF the row loading spinner when request returns or errors out
       if (typeof setLoadingRowId === 'function') {
         setLoadingRowId(null);
       }
     }
   }, [currentUid, setFilteredAccounts, setLoadingRowId]);
 
+  const renderAccountRow = useCallback(({ item }) => {
+    return (
+      <SearchAccountRow
+        item={item}
+        onFollowToggle={handleFollowToggle}
+        loadingRowId={loadingRowId}
+        currentUid={currentUid}
+      />
+    );
+  }, [currentUid, loadingRowId, handleFollowToggle]); 
+
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      {/* Search Input Bar Element Block */}
       <View style={styles.searchBar}>
         <View style={styles.searchInputWrap}>
           <Search size={20} color="#9CA3AF" />
@@ -135,6 +158,15 @@ export default function InstagramSearchScreen() {
         <FlatList
           data={[]} 
           renderItem={null}
+          // 🌟 Added refresh controller down here on primary Explore list
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              colors={['#111827']}
+              tintColor="#111827"
+            />
+          }
           ListHeaderComponent={
             <>
               <FlatList
@@ -171,6 +203,15 @@ export default function InstagramSearchScreen() {
           renderItem={renderAccountRow}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          // 🌟 Added duplicate refresh control mapping for Search Results layout
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              colors={['#111827']}
+              tintColor="#111827"
+            />
+          }
           ListHeaderComponent={<Text style={styles.sectionLabel}>Accounts</Text>}
           ListEmptyComponent={
             loading ? (

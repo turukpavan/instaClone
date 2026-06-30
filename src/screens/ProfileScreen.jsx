@@ -1,5 +1,5 @@
-import React, { useCallback } from 'react';
-import { StyleSheet, Image, FlatList, Dimensions, ActivityIndicator, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { StyleSheet, Image, FlatList, Dimensions, ActivityIndicator, View, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getAuth } from '@react-native-firebase/auth';
 
@@ -18,33 +18,61 @@ export default function ProfileScreen({ route }) {
   const isCurrentUser = !targetUid || targetUid === currentUserId;
   const activeUid = isCurrentUser ? currentUserId : targetUid;
 
-  // Pull clean state from hook layer
-  // 🌟 Ensure your useProfile hook returns the state setter wrapper "setUserData" if it needs to sync data globally
-  const { userData, setUserData, posts, myStory, loading } = useProfile(activeUid, isCurrentUser);
+  // Pull clean state from hook layer (added refreshAllData)
+  const { userData, setUserData, posts, myStory, loading, refreshAllData } = useProfile(activeUid, isCurrentUser);
+  const [refreshing, setRefreshing] = useState(false);
 
-  // 🌟 FIX: Dynamic state-aware follow toggle logic handler
+  const isFollowing = userData?.followers?.includes(currentUserId) || false;
+
+  // 🌟 REFRESH WORKFLOW HANDLER
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await refreshAllData();
+      Toast.show({
+        type: 'success',
+        text1: 'Profile Updated',
+        text2: 'Latest posts and stats synchronized.',
+        position: 'top',
+        visibilityTime: 1500,
+      });
+    } catch (error) {
+      console.error('Profile refresh sequence failed:', error);
+      Toast.show({
+        type: 'error',
+        text1: 'Refresh Failed',
+        text2: 'Could not sync the latest profile content.',
+        position: 'top',
+      });
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refreshAllData]);
+
+  // Dynamic state-aware follow toggle logic handler
   const handleToggle = useCallback(async () => {
     if (!targetUid || isCurrentUser) return;
 
     try {
-     const isSuccess = await toggleFollowUser(targetUid);
+      const isSuccess = await toggleFollowUser(targetUid);
       
-      if(isSuccess){
+      if (isSuccess) {
         if (typeof setUserData === 'function') {
-        setUserData((prevData) => {
-          if (!prevData) return prevData;
-          const currentFollowers = prevData.followers || [];
-          const isFollowingNow = currentFollowers.includes(currentUserId);
+          setUserData((prevData) => {
+            if (!prevData) return prevData;
+            const currentFollowers = prevData.followers || [];
+            const isFollowingNow = currentFollowers.includes(currentUserId);
 
-          return {
-            ...prevData,
-            followers: isFollowingNow
-              ? currentFollowers.filter(id => id !== currentUserId) 
-              : [...currentFollowers, currentUserId]                
-          };
-        });
-      }
-      Toast.show({
+            return {
+              ...prevData,
+              followers: isFollowingNow
+                ? currentFollowers.filter(id => id !== currentUserId) 
+                : [...currentFollowers, currentUserId]                
+            };
+          });
+        }
+        
+        Toast.show({
           type: 'success',
           text1: isFollowing ? 'Unfollowed' : 'Followed!',
           text2: isFollowing 
@@ -53,7 +81,6 @@ export default function ProfileScreen({ route }) {
           position: 'top',
           visibilityTime: 2000,
         });
-
       }
     } catch (error) {
       Toast.show({
@@ -65,8 +92,6 @@ export default function ProfileScreen({ route }) {
       });
     }
   }, [targetUid, isCurrentUser, currentUserId, setUserData, isFollowing, userData]);
-
-  const isFollowing = userData?.followers?.includes(currentUserId) || false;
 
   const followersCount = userData?.followers?.length || 0;
   const followingCount = userData?.following?.length || 0;
@@ -96,16 +121,26 @@ export default function ProfileScreen({ route }) {
         numColumns={3}
         renderItem={renderGridItem} 
         
+        // 🌟 Attached the configured Pull-To-Refresh engine down here
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            colors={['#3897F0']}
+            tintColor="#3897F0"
+          />
+        }
+        
         ListHeaderComponent={
           <ProfileScreenHeader 
             userData={userData} 
             myStory={myStory} 
             isCurrentUser={isCurrentUser} 
-            isFollowing={isFollowing} // 🌟 Passed the dynamic boolean parameter down
+            isFollowing={isFollowing} 
             followersCount={followersCount}
             followingCount={followingCount}
             postsCount={postsCount}
-            onFollowToggle={handleToggle} // 🌟 Pointing safely to the database pipeline wrapper
+            onFollowToggle={handleToggle} 
             currentUserId={currentUserId}
           />
         }

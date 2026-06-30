@@ -14,54 +14,76 @@ export const useSearch = (currentUid) => {
 
   const isSearching = input.trim().length > 0;
 
-  // Fetch Explore Feed Grid Posts
-  useEffect(() => {
-    const loadExplorePosts = async () => {
-      setPostsLoading(true);
-      try {
-        const fetchedPosts = await fetchPosts();
-        setPosts(fetchedPosts);
-      } catch (error) {
-        Toast.show({
-          type: 'error',
-          text1: 'Explore Feed Error',
-          text2: 'Could not load explore grid posts.',
-        });
-      } finally {
-        setPostsLoading(false);
-      }
-    };
-    loadExplorePosts();
+  // 🌟 1. Standalone, reusable function to fetch explore feed posts
+  const loadExplorePosts = useCallback(async () => {
+    setPostsLoading(true);
+    try {
+      const fetchedPosts = await fetchPosts();
+      setPosts(fetchedPosts);
+    } catch (error) {
+      Toast.show({
+        type: 'error',
+        text1: 'Explore Feed Error',
+        text2: 'Could not load explore grid posts.',
+      });
+    } finally {
+      setPostsLoading(false);
+    }
   }, []);
 
-  // Debounced User Search
+  // 🌟 2. Standalone, reusable function to execute the active profile search
+  const executeUserSearch = useCallback(async (searchQuery) => {
+    if (!searchQuery.trim()) {
+      setFilteredAccounts([]);
+      return;
+    }
+    setLoading(true);
+    try {
+      const results = await searchUsers(searchQuery, currentUid);
+      setFilteredAccounts(results || []);
+    } catch (error) {
+      Toast.show({
+        type: 'error',
+        text1: 'Search Failed',
+        text2: 'An error occurred while finding profiles.',
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [currentUid]);
+
+  // 🌟 3. THE REFRESH FUNCTION: Context-aware data refreshing action
+  const refreshAllData = useCallback(async () => {
+    if (isSearching) {
+      // If the user has typed text, refresh the active account list matching that text
+      await executeUserSearch(input);
+    } else {
+      // If the input is empty, refresh the main explore grid posts
+      await loadExplorePosts();
+    }
+  }, [isSearching, input, executeUserSearch, loadExplorePosts]);
+
+  // Handle Initial Explore Mount
+  useEffect(() => {
+    loadExplorePosts();
+  }, [loadExplorePosts]);
+
+  // Handle Debounced Search Typing Changes
   useEffect(() => {
     if (!input.trim()) {
       setFilteredAccounts([]);
       return;
     }
 
-    const delayDebounce = setTimeout(async () => {
-      setLoading(true);
-      try {
-        const results = await searchUsers(input, currentUid);
-        setFilteredAccounts(results || []);
-      } catch (error) {
-        Toast.show({
-          type: 'error',
-          text1: 'Search Failed',
-          text2: 'An error occurred while finding profiles.',
-        });
-      } finally {
-        setLoading(false);
-      }
+    const delayDebounce = setTimeout(() => {
+      executeUserSearch(input);
     }, 400);
 
     return () => clearTimeout(delayDebounce);
-  }, [input, currentUid]);
+  }, [input, executeUserSearch]);
 
   // Central Follow Handler 
-  const handleFollowToggle = useCallback(async (targetUid) => {
+   useCallback(async (targetUid) => {
     setLoadingRowId(targetUid);
     try {
       const isFollowingNow = await toggleFollowUser(targetUid);
@@ -95,6 +117,7 @@ export const useSearch = (currentUid) => {
     posts,
     postsLoading,
     loadingRowId,
-    isSearching
+    isSearching,
+    refreshAllData // 👈 🌟 NOW CLEANLY EXPORTED FOR THE SCREEN
   };
 };
