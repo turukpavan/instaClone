@@ -11,6 +11,7 @@ import {
   serverTimestamp 
 } from '@react-native-firebase/firestore';
 import { setupFcm } from './notificationService';
+import Toast from 'react-native-toast-message';
 
 const auth = getAuth();
 const db = getFirestore();
@@ -32,7 +33,13 @@ export const loginUser = async (email, password) => {
     password
   );
   
-  await setupFcm(userCredential.user.uid);
+  await setupFcm(userCredential.user.uid,(remoteMessage)=>{
+    Toast.show({
+      type: 'info',
+      text1: remoteMessage.notification?.title || 'New Message',
+      text2: remoteMessage.notification?.body || 'Swipe to view',
+    });
+  });
   return userCredential.user;
 };
 
